@@ -1,0 +1,50 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "a_retry_when_warn",
+ "nodes": {
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   },
+   "retry": {
+    "from": "chk",
+    "max": 2,
+    "when": {
+     "field": "status",
+     "equals": "warn"
+    }
+   }
+  },
+  "fix": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "chk",
+   "to": "fix",
+   "when": {
+    "field": "status",
+    "in": [
+     "pass",
+     "warn"
+    ]
+   }
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

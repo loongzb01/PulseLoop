@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1792098180098,"sessionID":"ses_fixture0000000000014","part":{"id":"prt_fixture0000000000015","sessionID":"ses_fixture0000000000014","messageID":"msg_fixture0000000000016","type":"step-start","snapshot":"307cce1474da89117f7a6ebd390087838c156e26"}}
+{"type":"text","timestamp":1792098180231,"sessionID":"ses_fixture0000000000014","part":{"id":"prt_fixture0000000000017","sessionID":"ses_fixture0000000000014","messageID":"msg_fixture0000000000016","type":"text","text":"ok","time":{"start":1792098180226,"end":1792098180231}}}

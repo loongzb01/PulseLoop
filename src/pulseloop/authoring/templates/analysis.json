@@ -1,0 +1,154 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "analysis",
+  "template": "analysis",
+  "description": "抓取→并行 model→汇总→检查→批准→通知",
+  "vars": {
+    "topic": {
+      "description": "分析主题",
+      "required": true
+    }
+  },
+  "nodes": {
+    "fetch": {
+      "kind": "program",
+      "timeout_seconds": 120,
+      "params": {
+        "argv": [
+          "python3",
+          "fetch.py",
+          "{{vars.topic}}"
+        ],
+        "network": true
+      }
+    },
+    "analyze_a": {
+      "kind": "model",
+      "params": {
+        "prompt": "从事实要点角度分析 {{vars.topic}}：{{inputs.fetch}}",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "analyze_b": {
+      "kind": "model",
+      "params": {
+        "prompt": "从风险角度分析 {{vars.topic}}：{{inputs.fetch}}",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "summarize": {
+      "kind": "model",
+      "params": {
+        "prompt": "汇总两路分析：{{inputs.analyze_a}} 与 {{inputs.analyze_b}}",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "summary"
+          ],
+          "properties": {
+            "summary": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "sanity": {
+      "kind": "check",
+      "params": {
+        "provider": "script",
+        "args": {
+          "node_file": "checks/sanity.node.yaml"
+        }
+      }
+    },
+    "approve": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "prompt": "结论可以发吗"
+      }
+    },
+    "report": {
+      "kind": "notify",
+      "params": {
+        "message": "分析完成：{{inputs.summarize.summary}}"
+      },
+      "ends": "success"
+    }
+  },
+  "edges": [
+    {
+      "from": "fetch",
+      "to": "analyze_a"
+    },
+    {
+      "from": "fetch",
+      "to": "analyze_b"
+    },
+    {
+      "from": "analyze_a",
+      "to": "summarize"
+    },
+    {
+      "from": "analyze_b",
+      "to": "summarize"
+    },
+    {
+      "from": "summarize",
+      "to": "sanity"
+    },
+    {
+      "from": "sanity",
+      "to": "approve",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "approve",
+      "to": "report",
+      "when": {
+        "field": "verdict",
+        "equals": "pass"
+      }
+    },
+    {
+      "from": "summarize",
+      "to": "report"
+    }
+  ],
+  "boundary": {
+    "network": true
+  }
+}

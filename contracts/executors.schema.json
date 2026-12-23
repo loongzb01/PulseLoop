@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/executors.schema.json",
+  "title": "Executors",
+  "description": "执行者调度器的本机配置（~/.pulseloop/executors.json，schema=pulseloop.executors/1）：额度源 subscriptions 与执行者池 pools。额度账本条目的形状在 $defs/ledger_entry（schema=pulseloop.ledger/1，~/.pulseloop/quota/ledger.jsonl 一行一条）；两者同属本机额度文件，放在一份 schema 里一起演进。调度完全由程序决定：给定候选执行者、本配置、账本与当前时间，纯函数选出一个，不引入 LLM。形状在这里，跨字段约束（一个池成员恰好落在一个额度源、池内不重复、窗口与冷却大于 0）在 kernel/executors.py 的 check_config。",
+  "type": "object",
+  "required": [
+    "schema",
+    "subscriptions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.executors/1"
+    },
+    "note": {
+      "type": "string",
+      "description": "给人看，调度不读"
+    },
+    "subscriptions": {
+      "type": "object",
+      "description": "额度源：键是额度源 id（如 opencode-zen-free、opencode-go、commandcode-goat）。一个额度源覆盖一个 backend 下按精确 id 或 * 通配匹配的一组模型，声明窗口上限与默认冷却",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/subscription"
+      }
+    },
+    "pools": {
+      "type": "object",
+      "description": "执行者池：键是池名（如 cheap-agent、strong-judge），值是有序候选。顺序就是优先级，调度取第一个可用的。池在编译时展开并冻结进 loop 的 params.executors，运行时不按池名来本机查",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/executor"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "UTC 时间，RFC 3339，必须以 Z 结尾。已发生的时刻（账本各条目的 at）按产生时的精度原样记（服务时钟是毫秒），不向上取整——取整到下一秒会让刚记的账在这一秒内被窗口当成未来条目漏算；未来时刻（reset_at、resets_at、恢复时间）才保守地向上取整到秒"
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^(?=[0-9])([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+      "description": "人话时长：数字加 d/h/m/s，可组合，如 5h、1d、7d、30d、1h30m；必须大于 0 且不超过 366d（schema 不查，check_config 查）"
+    },
+    "executor": {
+      "type": "object",
+      "required": [
+        "backend",
+        "model"
+      ],
+      "additionalProperties": false,
+      "description": "执行者：能执行一个 agent/judge 步骤的 backend + model（+ 推理强度）。额度源按 backend 和 model 认领执行者，effort 不参与认领；同一池里 backend+model+effort 三者全同才算重复",
+      "properties": {
+        "backend": {
+          "type": "string",
+          "minLength": 1,
+          "description": "backend 的 entry point 名，如 opencode、commandcode、codex、claude"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\s*?\\[\\]{}]+$",
+          "description": "精确模型 id（含 provider 前缀时照写，如 opencode/deepseek-v4.1-flash-free）。执行者里不许通配"
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "description": "推理强度。出现时优先于步骤自己的 effort"
+        }
+      }
+    },
+    "model_pattern": {
+      "type": "string",
+      "pattern": "^[^\\s?\\[\\]{}]+$",
+      "description": "模型 id 的精确写法，或只含 * 的简单通配：* 匹配任意字符（含 /，含空串），没有别的元字符。例：opencode/*-free 是 Zen 的免费模型，opencode-go/* 是 Go 的全部模型，* 是该 backend 的全部模型。? [ ] { } 与空白在这里不合法，免得有人以为它们是通配"
+    },
+    "limit": {
+      "type": "object",
+      "required": [
+        "window",
+        "unit",
+        "max"
+      ],
+      "additionalProperties": false,
+      "description": "一条窗口上限：滑动窗口内（now - window < at <= now）按 unit 累计的消耗达到 max 就算用完。窗口是滑动的，不是自然日",
+      "properties": {
+        "window": {
+          "$ref": "#/$defs/duration",
+          "description": "窗口长度。常见写法 5h、1d、7d、30d，也可以是别的人话时长"
+        },
+        "unit": {
+          "enum": [
+            "usd",
+            "credits",
+            "calls",
+            "tokens"
+          ],
+          "description": "计量单位，对应账本 charge 的记账字段：usd 只累加 usage.currency 为 USD 的 usage.cost（别的币种、缺 cost 或缺 currency 的条目对这个 unit 不适用，不累加、不当 0，调度器会给出提醒）；credits 累加 usage.credits；tokens 累加 usage.tokens；calls 累加 calls。没有 cost 字段的后端（如 Command Code 只报 token）只能声明 tokens 或 calls；cost 恒为 0 的免费模型（opencode Zen）可以不声明 limits，只靠冷却"
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "上限，已用量达到它（>=）就算用完"
+        }
+      }
+    },
+    "subscription": {
+      "type": "object",
+      "required": [
+        "backend",
+        "models"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "minLength": 1
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/model_pattern"
+          },
+          "description": "这个额度源覆盖的模型：精确 id 或只含 * 的通配"
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/limit"
+          },
+          "description": "窗口上限，可空。空表示没有可声明的数量上限，只靠“额度用完”信号加冷却（如 opencode Zen 免费模型：cost 恒为 0，只有提供方限流）"
+        },
+        "cooldown": {
+          "$ref": "#/$defs/duration",
+          "default": "1h",
+          "description": "后端报额度用完却没给任何恢复信息（ledger exhausted 既没有 reset_at 也没有 retry_after_seconds）时，默认冷却多久。缺省 1h，不超过 366d"
+        },
+        "note": {
+          "type": "string",
+          "description": "给人看，调度不读"
+        },
+        "cooldown_scope": {
+          "enum": [
+            "subscription",
+            "model"
+          ],
+          "default": "subscription",
+          "description": "额度用完的冷却范围。subscription（缺省）：整个额度源一起冷却，适合订阅共享额度（如 opencode Go 的美元窗口）；model：只冷却报错的那个 backend+model，别的模型照用，适合按模型限额（如 Command Code 的 today's limit on <模型>）。窗口累计（limits）无论怎么设都按额度源算"
+        },
+        "probe": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "用量探测：只对实现了 quota_status 的后端有效（目前只有 commandcode：交互模式的 /usage 浮层，本地处理、不调模型）。配了之后：executors check 与运行时每次选择前（快照过期时）会探测一次，结果作为 snapshot 条目进账本；select 在快照年龄不超过 every 时，任一探测窗口 used_pct 达到 threshold_pct 就以 window_exhausted 跳过这个额度源。没配 probe 的额度源不探测，已有的 snapshot 也只用于显示、不参与跳过。写 {} 与把两个字段都写成缺省值等价（照样探测、照样按缺省阈值跳过）；只有不写 probe 键才是不探测",
+          "properties": {
+            "every": {
+              "$ref": "#/$defs/duration",
+              "default": "30m",
+              "description": "探测间隔与快照保鲜期：快照年龄不超过它就信任它，超过则忽略（调度回到原有规则），运行时选择前会重新探测。缺省 30m"
+            },
+            "threshold_pct": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "default": 95,
+              "description": "任一探测窗口的已用百分比达到它（>=）就跳过这个额度源。缺省 95"
+            }
+          }
+        }
+      }
+    },
+    "skip_reason": {
+      "type": "string",
+      "enum": [
+        "not_logged_in",
+        "cooling_down",
+        "window_exhausted",
+        "capability_mismatch",
+        "not_in_any_subscription"
+      ],
+      "description": "候选被跳过的原因，闭集。kernel 判断的顺序固定：not_in_any_subscription、capability_mismatch（调用方给）、not_logged_in、cooling_down、window_exhausted，取第一个命中的"
+    },
+    "skipped": {
+      "type": "object",
+      "required": [
+        "executor",
+        "reason",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "description": "一个被跳过的候选",
+      "properties": {
+        "executor": {
+          "$ref": "#/$defs/executor"
+        },
+        "subscription": {
+          "type": "string",
+          "description": "候选归属的额度源；不属于任何额度源或同时属于多个时没有"
+        },
+        "reason": {
+          "$ref": "#/$defs/skip_reason"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "description": "确定性的一句中文，如“opencode-go 5 小时窗口已用 $11.80 / $12”"
+        }
+      }
+    },
+    "ledger_usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "一次调用的消耗。后端报多少记多少，没报的字段不写，不能写 0 冒充。cost 与 currency 成对出现（金额必须知道币种）",
+      "properties": {
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "ISO 4217。unit=usd 的上限只累加 USD"
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "这次调用的 token 总数（输入加输出，缓存读按后端口径，记账方负责一致）"
+        },
+        "credits": {
+          "type": "number",
+          "minimum": 0,
+          "description": "后端直接报 credits 时才写"
+        }
+      },
+      "dependentRequired": {
+        "cost": [
+          "currency"
+        ],
+        "currency": [
+          "cost"
+        ]
+      }
+    },
+    "ledger_charge": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "at",
+        "subscription",
+        "executor",
+        "usage",
+        "calls"
+      ],
+      "additionalProperties": false,
+      "description": "一次调用的记账。带 charge_id 的条目以它为身份：同一 charge_id 只算一次（补写、重放、写入报错其实已落盘都不重复计），不同 charge_id 即使用量与时刻完全相同也分别累计；没有 charge_id 的旧条目每条单独累计，不按内容合并",
+      "properties": {
+        "schema": {
+          "const": "pulseloop.ledger/1"
+        },
+        "kind": {
+          "const": "charge"
+        },
+        "at": {
+          "$ref": "#/$defs/utc",
+          "description": "调用结束的时刻：取该尝试结果事件（node_finished/node_failed）的 ts，保留原精度，补记时同样取它"
+        },
+        "subscription": {
+          "$ref": "#/$defs/name"
+        },
+        "executor": {
+          "$ref": "#/$defs/executor"
+        },
+        "usage": {
+          "$ref": "#/$defs/ledger_usage"
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "这条记账代表几次调用，通常是 1"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "运行目录名（只作显示；跨仓库可能重名，身份靠 charge_id）"
+        },
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "description": "支线名，与 charge_id 同时出现"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "轮号，与 charge_id 同时出现"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "该节点在这一轮的尝试号，与 charge_id 同时出现"
+        },
+        "charge_id": {
+          "$ref": "#/$defs/digest",
+          "description": "消费身份：digest({run: 首条 run_started 的 id 与 ts, branch, round, node, attempt})。首条 run_started 的 id 含运行的工作区路径，ts 到毫秒，所以不同仓库同名运行、删掉重建的同名运行都不撞；同一运行内每个尝试一个。结果事件 payload.charge_id 记同一个值，resume 据此按日志补记"
+        }
+      },
+      "dependentRequired": {
+        "charge_id": [
+          "run_id",
+          "node",
+          "branch",
+          "round",
+          "attempt"
+        ]
+      }
+    },
+    "ledger_exhausted": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "at",
+        "subscription",
+        "executor",
+        "message_digest"
+      ],
+      "additionalProperties": false,
+      "description": "后端报额度用完或限流。冷却到期点优先级：reset_at（须晚于 at，不晚于 at 的视为没给）> at + retry_after_seconds（须 > 0，0 视为没给；封顶 30 天）> at + 额度源的 cooldown。同一额度源有多条未被 reset 清掉的 exhausted 时，取各自到期点的最大值。executor 决定 cooldown_scope=model 时冷却谁",
+      "properties": {
+        "schema": {
+          "const": "pulseloop.ledger/1"
+        },
+        "kind": {
+          "const": "exhausted"
+        },
+        "at": {
+          "$ref": "#/$defs/utc"
+        },
+        "subscription": {
+          "$ref": "#/$defs/name"
+        },
+        "executor": {
+          "$ref": "#/$defs/executor"
+        },
+        "reset_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retry_after_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "后端建议的等待秒数。0 视为没给；超过 30 天按 30 天算"
+        },
+        "message_digest": {
+          "$ref": "#/$defs/digest",
+          "description": "后端原话的摘要。日志里只记 digest，不记原文"
+        }
+      }
+    },
+    "ledger_login": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "at",
+        "subscription",
+        "ok"
+      ],
+      "additionalProperties": false,
+      "description": "一次登录检查的结果。最近一次 ok=false 的额度源整体被跳过，直到之后有 ok=true",
+      "properties": {
+        "schema": {
+          "const": "pulseloop.ledger/1"
+        },
+        "kind": {
+          "const": "login"
+        },
+        "at": {
+          "$ref": "#/$defs/utc"
+        },
+        "subscription": {
+          "$ref": "#/$defs/name"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "简短说明，调用方先脱敏"
+        }
+      }
+    },
+    "ledger_reset": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "at",
+        "subscription",
+        "by"
+      ],
+      "additionalProperties": false,
+      "description": "人手动清冷却：清掉严格早于它的 exhausted。不清 login 失败，不清窗口累计",
+      "properties": {
+        "schema": {
+          "const": "pulseloop.ledger/1"
+        },
+        "kind": {
+          "const": "reset"
+        },
+        "at": {
+          "$ref": "#/$defs/utc"
+        },
+        "subscription": {
+          "$ref": "#/$defs/name"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ledger_snapshot": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "at",
+        "subscription",
+        "source",
+        "windows"
+      ],
+      "additionalProperties": false,
+      "description": "一次额度探测的快照（source=usage_probe：后端的 quota_status，目前只有 commandcode 的 /usage 浮层，本地处理、不调模型）。select 只在额度源配了 probe 且快照年龄不超过 probe.every 时用它：任一窗口 used_pct >= probe.threshold_pct 就以 window_exhausted 跳过，恢复时间取该窗口的 resets_at（没有就取快照 at + 额度源 cooldown）；快照过期就忽略。credits_used_pct 与 requests_this_period 只用于显示，不参与跳过（月度 credits 用完时后端自己会报 quota_exhausted）。快照只记百分比与计数，不含用户名与链接",
+      "properties": {
+        "schema": {
+          "const": "pulseloop.ledger/1"
+        },
+        "kind": {
+          "const": "snapshot"
+        },
+        "at": {
+          "$ref": "#/$defs/utc",
+          "description": "探测时刻（UTC）"
+        },
+        "subscription": {
+          "$ref": "#/$defs/name"
+        },
+        "source": {
+          "const": "usage_probe",
+          "description": "探测来源。闭集，目前只有 usage_probe"
+        },
+        "windows": {
+          "type": "array",
+          "description": "探测到的各用量窗口，按浮层里的顺序",
+          "items": {
+            "type": "object",
+            "required": [
+              "window",
+              "used_pct"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "window": {
+                "enum": [
+                  "5h",
+                  "7d",
+                  "1d"
+                ],
+                "description": "规范窗口名：5h（浮层的 5-hour）、7d（Weekly）、1d（Daily）"
+              },
+              "used_pct": {
+                "type": "number",
+                "minimum": 0,
+                "description": "已用百分比，探测原样记录"
+              },
+              "resets_at": {
+                "$ref": "#/$defs/utc",
+                "description": "该窗口的重置时刻：探测只给相对时间（resets in 6d 4h），由探测方按当前时刻换算成 UTC 并向上取整到分钟；探测没报就没有这个字段"
+              }
+            }
+          }
+        },
+        "credits_used_pct": {
+          "type": "number",
+          "minimum": 0,
+          "description": "月度 credits 已用百分比；只用于显示，不参与跳过"
+        },
+        "requests_this_period": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "本计费周期已用请求数；只用于显示，不参与跳过"
+        }
+      }
+    },
+    "ledger_entry": {
+      "description": "额度账本的一行（~/.pulseloop/quota/ledger.jsonl）。全局只追加，跨运行跨仓库共享，多个运行器会同时追加。每条带 schema 版本与 UTC 的 at；kind 区分种类（charge/exhausted/login/reset/snapshot）",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ledger_charge"
+        },
+        {
+          "$ref": "#/$defs/ledger_exhausted"
+        },
+        {
+          "$ref": "#/$defs/ledger_login"
+        },
+        {
+          "$ref": "#/$defs/ledger_reset"
+        },
+        {
+          "$ref": "#/$defs/ledger_snapshot"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "result": null,
+  "errors": [ { "code": "UNKNOWN_NODE", "message": "节点 review 不存在", "at": "/edges/1/to", "fix": "先 add judge review，或改用已有节点 engineer / tests" } ],
+  "next": [ { "command": "add judge review --prompt \"...\"", "why": "补上缺的节点" } ],
+  "summary": { "nodes": 2, "edges": 1, "valid": false, "unreachable": [] }
+}

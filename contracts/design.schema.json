@@ -1,0 +1,2495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/design.schema.json",
+  "title": "Design",
+  "description": "设计源码。每个值（包括数组项、对象和整份设计）均可包成 {value: X, assumed: true}；该二键形状保留为标注。means/does/goal/verify 不解析人话；条件只能用结构化 when。",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/design"
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/design"
+        },
+        "assumed": {
+          "const": true
+        }
+      },
+      "required": [
+        "value",
+        "assumed"
+      ]
+    }
+  ],
+  "$defs": {
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "anyOf": [
+            {
+              "const": "pulseloop.design/1"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "const": "pulseloop.design/1"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "goal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "verify": {
+          "description": "验收标准的说明文字。它本身不执行：必须至少有一个 kind=check/judge/program 的步骤真正去验证，否则编译报 VERIFY_NOT_A_STEP。",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/step"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "$ref": "#/$defs/step"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/step"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "$ref": "#/$defs/step"
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/stop"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/stop"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "boundary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/boundary"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/boundary"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "approve_before_publish": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "publish": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/publish"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/publish"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "vars": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/var"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "$ref": "#/$defs/var"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/var"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "$ref": "#/$defs/var"
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "goal",
+        "verify",
+        "steps",
+        "stop",
+        "boundary",
+        "approve_before_publish"
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "description": "小写字母开头，字母数字下划线"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "description": "小写字母开头，字母数字下划线"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "agent",
+                "model",
+                "program",
+                "check",
+                "judge",
+                "gate",
+                "notify"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "enum": [
+                    "agent",
+                    "model",
+                    "program",
+                    "check",
+                    "judge",
+                    "gate",
+                    "notify"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "does": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "on_fail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/on_fail"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/on_fail"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/after"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "$ref": "#/$defs/after"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/after"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "$ref": "#/$defs/after"
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "ends": {
+          "anyOf": [
+            {
+              "enum": [
+                "success",
+                "failure"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "enum": [
+                    "success",
+                    "failure"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "program": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/program"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/program"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "with": {
+          "description": "谁来做：执行者只写在这里，不写在 step 顶层。例：{\"backend\": \"claude\", \"model\": \"claude-sonnet-5-5\"}；judge 用 provider 或 backend，model 用 provider 或支持无工具模式的 backend；effort 是推理强度 low/medium/high/max（配标了强度的 backend，或标了强度的 provider，如 openai）；web_search 是联网搜索（只给 model 步骤，配标了联网搜索的 provider，如 openai）。pool 是本机执行者池名（只给 agent 和 judge，池名见目录里的池清单）：编译时展开成候选列表冻结进 loop，额度用完依次换下一个；与 backend/provider/model/effort 互斥，模型和强度在池成员里定。",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "backend": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ]
+                },
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ]
+                },
+                "model": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ]
+                },
+                "effort": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "max"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "max"
+                          ]
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ],
+                  "description": "推理强度，四档统一名；不写不传，由后端默认。只有 catalog 标了强度的 backend 或 provider 支持，否则编译报 EFFORT_UNSUPPORTED"
+                },
+                "web_search": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "max_calls": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "value": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                },
+                                "assumed": {
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "assumed"
+                              ]
+                            }
+                          ],
+                          "description": "一次调用里最多几次搜索类工具调用（OpenAI 的 max_tool_calls：搜索、打开网页、页内查找都算）；不写不设上限"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "max_calls": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "value": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    },
+                                    "assumed": {
+                                      "const": true
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "assumed"
+                                  ]
+                                }
+                              ],
+                              "description": "一次调用里最多几次搜索类工具调用（OpenAI 的 max_tool_calls：搜索、打开网页、页内查找都算）；不写不设上限"
+                            }
+                          }
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ],
+                  "description": "联网搜索：只开服务商托管的网页搜索（在服务商一侧执行），不给任何本机工具。只给 model 步骤、只配 catalog 标了联网搜索的 provider；写了 {} 就开，不写不开。搜索痕迹记在结果的 call.web_search"
+                },
+                "pool": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        "assumed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "assumed"
+                      ]
+                    }
+                  ],
+                  "description": "本机执行者池名（~/.pulseloop/executors.json 的 pools 键）；与 backend/provider/model/effort 互斥"
+                }
+              },
+              "not": {
+                "required": [
+                  "pool"
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "backend"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "provider"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "model"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "effort"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "backend": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ]
+                    },
+                    "provider": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ]
+                    },
+                    "model": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ]
+                    },
+                    "effort": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "max"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high",
+                                "max"
+                              ]
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ],
+                      "description": "推理强度，四档统一名；不写不传，由后端默认。只有 catalog 标了强度的 backend 或 provider 支持，否则编译报 EFFORT_UNSUPPORTED"
+                    },
+                    "web_search": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "max_calls": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 100
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "value": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    },
+                                    "assumed": {
+                                      "const": true
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "assumed"
+                                  ]
+                                }
+                              ],
+                              "description": "一次调用里最多几次搜索类工具调用（OpenAI 的 max_tool_calls：搜索、打开网页、页内查找都算）；不写不设上限"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "max_calls": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "value": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 100
+                                        },
+                                        "assumed": {
+                                          "const": true
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "assumed"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "一次调用里最多几次搜索类工具调用（OpenAI 的 max_tool_calls：搜索、打开网页、页内查找都算）；不写不设上限"
+                                }
+                              }
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ],
+                      "description": "联网搜索：只开服务商托管的网页搜索（在服务商一侧执行），不给任何本机工具。只给 model 步骤、只配 catalog 标了联网搜索的 provider；写了 {} 就开，不写不开。搜索痕迹记在结果的 call.web_search"
+                    },
+                    "pool": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "value": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                            },
+                            "assumed": {
+                              "const": true
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "assumed"
+                          ]
+                        }
+                      ],
+                      "description": "本机执行者池名（~/.pulseloop/executors.json 的 pools 键）；与 backend/provider/model/effort 互斥"
+                    }
+                  },
+                  "not": {
+                    "required": [
+                      "pool"
+                    ],
+                    "anyOf": [
+                      {
+                        "required": [
+                          "backend"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "provider"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "model"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "effort"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "timeout": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?=[0-9])([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+              "description": "人话时长：数字加 h/m/s，可组合，如 2h、15m、90s、1h30m；必须大于 0，没有“无限”"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^(?=[0-9])([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                  "description": "人话时长：数字加 h/m/s，可组合，如 2h、15m、90s、1h30m；必须大于 0，没有“无限”"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ],
+          "description": "这一步最长跑多久（编译成节点 timeout_seconds）。不写用种类默认：agent 4h，judge/check/program 1h，model/notify 2m；gate 不收。超时算这一步失败，按 on_fail 处理。整轮总时长由 stop.budget 管"
+        },
+        "idle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?=[0-9])([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+              "description": "人话时长：数字加 h/m/s，可组合，如 2h、15m、90s、1h30m；必须大于 0，没有“无限”"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^(?=[0-9])([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                  "description": "人话时长：数字加 h/m/s，可组合，如 2h、15m、90s、1h30m；必须大于 0，没有“无限”"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ],
+          "description": "多久没有输出算卡死（编译成 idle_timeout_seconds）。不写时：agent 与带 backend 的 CLI judge 默认 15m（不超过 timeout），check/program/API 型 judge 默认等于 timeout（安静跑的测试、编译不算卡死），写了才收紧；只给 agent/judge/check/program，不能超过 timeout，不能关"
+        },
+        "write": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                    "description": "相对 workspace，不许绝对路径和 .."
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                            "description": "相对 workspace，不许绝对路径和 .."
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ],
+          "description": "只给 agent：这一步只许写这些路径（编译成 params.write_paths），每项必须在 boundary.write 之内；不写就是 boundary.write 全部。空数组表示这一步禁写"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "does"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "anyOf": [
+                  {"const": "model"},
+                  {"type": "object", "properties": {"value": {"const": "model"}}, "required": ["value"]}
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "with": {
+                "not": {
+                  "anyOf": [
+                    {"required": ["backend", "provider"]},
+                    {
+                      "required": ["value"],
+                      "properties": {"value": {"required": ["backend", "provider"]}}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "anyOf": [
+                  {
+                    "const": "gate"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "const": "gate"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "on_fail"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "on_fail"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "anyOf": [
+                  {
+                    "const": "program"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "const": "program"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "program"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "program"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "on_fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "means": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "back_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "description": "小写字母开头，字母数字下划线"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "description": "小写字母开头，字母数字下划线"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "redo",
+                "continue"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "enum": [
+                    "redo",
+                    "continue"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ],
+          "description": "重试方式，不写等同 redo（撤回改动、新会话重做）；continue 在被否 agent 原来的会话里接着改，不撤回改动，back_to 须是 agent 步骤"
+        },
+        "exhausted": {
+          "anyOf": [
+            {
+              "enum": [
+                "failure",
+                "ask"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "enum": [
+                    "failure",
+                    "ask"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/condition"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/condition"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "means",
+        "back_to",
+        "max",
+        "exhausted"
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*$",
+              "description": "from 节点 output 里的字段路径。program/model 直接是 stdout JSON 的字段，如 found、score；check 用 status；judge/gate 用 verdict"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*$",
+                  "description": "from 节点 output 里的字段路径。program/model 直接是 stdout JSON 的字段，如 found、score；check 用 status；judge/gate 用 verdict"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "equals": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "in": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "field"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "equals"
+          ],
+          "not": {
+            "required": [
+              "in"
+            ]
+          }
+        },
+        {
+          "required": [
+            "in"
+          ],
+          "not": {
+            "required": [
+              "equals"
+            ]
+          }
+        }
+      ]
+    },
+    "after": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "description": "小写字母开头，字母数字下划线"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "description": "小写字母开头，字母数字下划线"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "when": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/condition"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/condition"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "step"
+      ]
+    },
+    "program": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "node_file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "node_file"
+      ]
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rounds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^builtin:(improve --metric [a-z][a-z0-9_]*( --min-delta -?[0-9]+(\\.[0-9]+)?)?|no_regress|reached --metric [a-z][a-z0-9_]* --value -?[0-9]+(\\.[0-9]+)?|rounds [1-9][0-9]*|budget|stall [1-9][0-9]*)$",
+              "description": "builtin:improve --metric m [--min-delta d] | builtin:no_regress | builtin:reached --metric m --value v | builtin:rounds n | builtin:budget | builtin:stall n。参数由 schema 正则把关"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^builtin:(improve --metric [a-z][a-z0-9_]*( --min-delta -?[0-9]+(\\.[0-9]+)?)?|no_regress|reached --metric [a-z][a-z0-9_]* --value -?[0-9]+(\\.[0-9]+)?|rounds [1-9][0-9]*|budget|stall [1-9][0-9]*)$",
+                  "description": "builtin:improve --metric m [--min-delta d] | builtin:no_regress | builtin:reached --metric m --value v | builtin:rounds n | builtin:budget | builtin:stall n。参数由 schema 正则把关"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "stall": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/budget"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/budget"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "rounds"
+      ]
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cost": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": []
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "write": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                    "description": "相对 workspace，不许绝对路径和 .."
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                            "description": "相对 workspace，不许绝对路径和 .."
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "forbid_paths": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                    "description": "相对 workspace，不许绝对路径和 .."
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                        "description": "相对 workspace，不许绝对路径和 .."
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+                            "description": "相对 workspace，不许绝对路径和 .."
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "forbid_commands": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "network": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "on_violation": {
+          "description": "越出 write 时怎么办，缺省 ask：ask 暂停等人；revert 只回滚越界文件继续",
+          "default": "ask",
+          "anyOf": [
+            {
+              "enum": [
+                "ask",
+                "revert"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "enum": [
+                    "ask",
+                    "revert"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "human_before": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                    "description": "小写字母开头，字母数字下划线"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                        "description": "小写字母开头，字母数字下划线"
+                      },
+                      "assumed": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "assumed"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                        "description": "小写字母开头，字母数字下划线"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                            "description": "小写字母开头，字母数字下划线"
+                          },
+                          "assumed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "assumed"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "write",
+        "network",
+        "human_before"
+      ]
+    },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "fast_forward_only": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "to"
+      ]
+    },
+    "var": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "description": "小写字母开头，字母数字下划线"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                  "description": "小写字母开头，字母数字下划线"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        },
+        "required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "assumed": {
+                  "const": true
+                }
+              },
+              "required": [
+                "value",
+                "assumed"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  }
+}

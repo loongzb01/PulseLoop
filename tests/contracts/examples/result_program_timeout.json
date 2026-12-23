@@ -1,0 +1,13 @@
+{
+  "node": "backtest",
+  "kind": "program",
+  "attempt": 1,
+  "status": "failed",
+  "started_at": "2026-10-08T14:05:42Z",
+  "finished_at": "2026-10-08T14:07:42Z",
+  "input_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000006",
+  "error": {
+    "kind": "timeout",
+    "message": "120 秒没跑完，进程组已终止"
+  }
+}

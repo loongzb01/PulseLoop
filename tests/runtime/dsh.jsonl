@@ -1,0 +1,11 @@
+{"type":"session","sessionId":"fixture-session"}
+{"type":"status","phase":"turn_start"}
+{"type":"status","phase":"step_start"}
+{"type":"thinking","text":"正在分析"}
+{"type":"tool_call","name":"shell","arguments":{"command":"echo hi"}}
+{"type":"tool_result","output":"hi"}
+{"type":"status","phase":"step_end","usage":{"inputTokens":10,"outputTokens":2,"cacheReadTokens":3,"cacheWriteTokens":0,"totalTokens":12}}
+{"type":"status","phase":"step_end","usage":{"inputTokens":4,"outputTokens":1,"totalTokens":5}}
+{"type":"text","text":"已完成"}
+{"type":"status","phase":"turn_end","reason":{"kind":"completed"}}
+{"type":"final","text":"已完成任务"}

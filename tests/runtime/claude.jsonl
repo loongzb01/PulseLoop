@@ -1,0 +1,6 @@
+{"type":"system","subtype":"init","session_id":"fixture-claude-session","model":"claude-test","permissionMode":"acceptEdits"}
+{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"想想要做什么"}]},"session_id":"fixture-claude-session"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"file_path":"new.txt","content":"hi"}}]},"session_id":"fixture-claude-session"}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]},"session_id":"fixture-claude-session"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"已创建 new.txt。"}]},"session_id":"fixture-claude-session"}
+{"type":"result","subtype":"success","is_error":false,"session_id":"fixture-claude-session","result":"已创建 new.txt。","total_cost_usd":0.01,"num_turns":1,"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200,"output_tokens":30}}

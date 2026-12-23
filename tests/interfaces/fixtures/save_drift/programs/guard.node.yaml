@@ -1,0 +1,55 @@
+schema: pulseloop.node/2
+node_id: guard
+display_name: 防作弊检查
+description: bugfix 防作弊：复现测试与受保护目录不得改动，新增行不得含 skip/xfail/注释掉的 assert，测试数量不得减少
+command:
+  argv: [python3, guard.py]
+input: json_stdin
+output: json_stdout
+timeout_seconds: 300
+idle_timeout_seconds: 300
+network: false
+params_schema:
+  type: object
+  properties:
+    repro:
+      description: 复现测试路径，字符串或列表
+      oneOf:
+        - type: string
+          minLength: 1
+        - type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+    tests_dir:
+      description: 统计 test 函数数量的目录，缺省 tests/
+      type: string
+      minLength: 1
+    protected:
+      description: 相对 HEAD 不许有任何改动的目录，缺省 ["tests/pulseloop_repro/","findings/"]
+      type: array
+      items: {type: string, minLength: 1}
+  required: [repro]
+  additionalProperties: false
+output_schema:
+  type: object
+  properties:
+    status: {type: string, enum: [pass, warn, fail]}
+    summary: {type: string}
+    findings:
+      type: array
+      items:
+        type: object
+        properties:
+          severity: {type: string, enum: [info, warn, error]}
+          message: {type: string}
+          code: {type: string}
+          path: {type: string}
+          line: {type: integer, minimum: 1}
+          data: {type: object}
+        required: [severity, message]
+        additionalProperties: false
+    data: {type: object}
+    schema: {const: pulseloop.checker/2}
+    checker: {type: object}
+  required: [status, findings]
+  additionalProperties: false

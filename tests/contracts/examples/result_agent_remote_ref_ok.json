@@ -1,0 +1,41 @@
+{
+  "schema": "pulseloop.result/2",
+  "node": "implement",
+  "kind": "agent",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-12-17T23:00:00Z",
+  "finished_at": "2026-12-17T23:04:12Z",
+  "input_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000011",
+  "output_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000012",
+  "output": {
+    "summary": "云端实现完成并推送至持久化远端分支",
+    "changed_files": [],
+    "session_id": "00000000-0000-4000-8000-000000000001",
+    "remote_ref": {
+      "origin": "https://github.com/org/repo.git",
+      "branch": "pl-cloud/relay-01",
+      "base_sha": "1111111111111111111111111111111111111111",
+      "commit_sha": "2222222222222222222222222222222222222222"
+    }
+  },
+  "call": {
+    "provider": "agy-cloud",
+    "model": "gemini-4-neon-xhigh",
+    "prompt_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000013",
+    "temperature": null
+  },
+  "usage": {
+    "seconds": 252
+  },
+  "workspace": {
+    "tree_before": "9c3e1f0000000000000000000000000000000000",
+    "tree_after": "9c3e1f0000000000000000000000000000000000",
+    "changed_files": []
+  },
+  "artifacts": [
+    "stdout",
+    "stderr",
+    "summary"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "提出一项候选方案",
+  "verify": "",
+  "steps": [
+    {
+      "id": "proposal",
+      "kind": "model",
+      "does": "提出一项候选方案",
+      "on_fail": {"means": "缺少方案", "back_to": "proposal", "max": 0, "exhausted": "failure"},
+      "with": {"backend": "codex", "model": "gpt-6-luna", "effort": "low"}
+    }
+  ],
+  "stop": {"rounds": 1},
+  "boundary": {"write": [], "network": false, "human_before": []},
+  "approve_before_publish": false
+}

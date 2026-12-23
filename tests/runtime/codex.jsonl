@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"fixture-codex-session"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"我先建文件。"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"printf %s hi > new.txt","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"printf %s hi > new.txt","aggregated_output":"","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"已写好 new.txt。"}}
+{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":40,"cache_write_input_tokens":0,"output_tokens":20,"reasoning_output_tokens":0}}

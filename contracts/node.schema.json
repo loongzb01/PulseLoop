@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/node.schema.json",
+  "title": "ProgramNode",
+  "description": "客制化程序节点的 .node.yaml。规则：进 JSON、出 JSON、退出码非零即失败、必须声明超时、不许交互输入、不许内部循环等待、一个入口一个出口。stdin 收到 {params, inputs, vars, workspace, run_dir}；stdout 必须是一个 JSON 对象，按 output_schema 校验。输出符合 checker.schema.json 的程序可以直接当 check 的 script provider 用。",
+  "type": "object",
+  "required": [
+    "node_id",
+    "command",
+    "input",
+    "output",
+    "timeout_seconds",
+    "output_schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.node/2"
+    },
+    "node_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "description": "一句话，进 catalog 给模型看"
+    },
+    "command": {
+      "type": "object",
+      "required": [
+        "argv"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "argv": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "相对 .node.yaml 所在目录解析相对路径。内核按 boundary.commands 核对 argv[0]"
+        },
+        "cwd": {
+          "type": "string",
+          "description": "相对 workspace。不填就是 workspace"
+        }
+      }
+    },
+    "input": {
+      "const": "json_stdin"
+    },
+    "output": {
+      "const": "json_stdout"
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idle_timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "stdout/stderr 多久没动静算挂死。不填用 timeout_seconds"
+    },
+    "params_schema": {
+      "allOf": [
+        {
+          "$ref": "https://json-schema.org/draft/2020-12/schema"
+        },
+        {
+          "type": "object"
+        }
+      ],
+      "description": "JSON Schema。params 的形状，catalog 用它告诉模型怎么填 args"
+    },
+    "output_schema": {
+      "allOf": [
+        {
+          "$ref": "https://json-schema.org/draft/2020-12/schema"
+        },
+        {
+          "type": "object"
+        }
+      ],
+      "description": "JSON Schema。stdout 必须通过，否则节点失败。字段可被条件边引用"
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]*$"
+      },
+      "description": "放行进子进程的环境变量名。秘密只能这样进"
+    },
+    "network": {
+      "type": "boolean",
+      "default": false,
+      "description": "声明需要联网。boundary.network 为 false 时 validate 拒绝"
+    }
+  }
+}

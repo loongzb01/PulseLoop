@@ -1,0 +1,1445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/event.schema.json",
+  "title": "Event",
+  "description": "运行事件。事件日志是唯一真相，状态只能由它折叠得出。id 是 {run_id, type, round, branch, node, attempt, payload} 规范 JSON 的 sha256，不含 ts 和 seq，所以同一事件重复写入等价于写一次。可能被合法重复的事件（paused、human_action、rule_evaluated）在 payload 里带 after_seq（构造时日志的最后一个 seq），让两次相同动作身份不同。seq 由 store 追加时分配。每个事件带一句 because，TUI 原样显示。类型是闭集。",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "seq",
+    "ts",
+    "run_id",
+    "type",
+    "round",
+    "branch",
+    "because",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.event/2"
+    },
+    "id": {
+      "$ref": "#/$defs/digest"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "$ref": "#/$defs/type"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1,
+      "description": "支线名。单轮 run 只有一条，叫 main"
+    },
+    "node": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "because": {
+      "type": "string",
+      "minLength": 1,
+      "description": "事件构造时写入的一句确定性人话，随事件落盘；读日志时不重算，TUI 原样显示"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_run_started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "round_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_round_started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "node_started",
+              "executor_selected",
+              "node_progress",
+              "node_finished",
+              "node_failed",
+              "node_skipped",
+              "retry_scheduled",
+              "boundary_violation"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "node",
+          "attempt"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_node_started"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "executor_selected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_executor_selected"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node_progress"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_node_progress"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node_finished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/p_node_result"
+              },
+              {
+                "properties": {
+                  "result": {
+                    "properties": {
+                      "status": {
+                        "const": "ok"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node_failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/p_node_result"
+              },
+              {
+                "properties": {
+                  "result": {
+                    "properties": {
+                      "status": {
+                        "const": "failed"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "node_skipped"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_empty"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "retry_scheduled"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_retry"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "boundary_violation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_violation"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "paused"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_paused"
+          }
+        },
+        "dependentRequired": {
+          "node": [
+            "attempt"
+          ],
+          "attempt": [
+            "node"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "human_action"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_human"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "resumed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_resumed"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "round_finished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_round_finished"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_decision"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "branch_created"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_branch_created"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "branch_pruned"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_empty"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "boundary_resolved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_boundary_resolved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "rule_evaluated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_rule_evaluated"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_published"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "round_candidate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_round_candidate"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run_finished"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/p_run_finished"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "git_oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "run_started",
+        "round_started",
+        "node_started",
+        "executor_selected",
+        "node_progress",
+        "node_finished",
+        "node_failed",
+        "node_skipped",
+        "retry_scheduled",
+        "boundary_violation",
+        "boundary_resolved",
+        "paused",
+        "human_action",
+        "resumed",
+        "round_finished",
+        "round_candidate",
+        "rule_evaluated",
+        "published",
+        "decision",
+        "branch_created",
+        "branch_pruned",
+        "run_finished"
+      ]
+    },
+    "pause_reason": {
+      "type": "string",
+      "enum": [
+        "plan_review",
+        "action_permission",
+        "blocked",
+        "merge_review",
+        "select_frontier",
+        "boundary_violation",
+        "budget_exceeded",
+        "no_progress"
+      ],
+      "description": "六个介入时刻加两个预算类。每种在 TUI 上有不同提示，在飞书卡片上有不同按钮"
+    },
+    "stop_reason": {
+      "$ref": "result.schema.json#/$defs/stop_reason"
+    },
+    "p_empty": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "p_run_started": {
+      "type": "object",
+      "required": [
+        "loop_name",
+        "loop_digest",
+        "vars",
+        "workspace",
+        "baseline_commit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "loop_name": {
+          "type": "string"
+        },
+        "loop_digest": {
+          "$ref": "#/$defs/digest",
+          "description": "loop 定义规范 JSON 的 sha256，运行中定义不许变"
+        },
+        "vars": {
+          "type": "object"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "baseline_commit": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "resumed_from_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "resume 时指向上次最后一个事件"
+        }
+      }
+    },
+    "p_round_started": {
+      "type": "object",
+      "required": [
+        "base_commit",
+        "base_tree"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base_commit": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "base_tree": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "parent_round": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "p_node_started": {
+      "type": "object",
+      "required": [
+        "input_digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "input_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "session_id": {
+          "type": "string",
+          "description": "agent 续接时的目标 session。只读兼容：当前引擎不产生（续接的 session 由 node_progress.session_id 报），读取路径保留"
+        },
+        "tree_before": {
+          "$ref": "#/$defs/git_oid",
+          "description": "尝试开始时的工作树。中断恢复按它回滚，不退到整轮起点"
+        }
+      }
+    },
+    "p_node_progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usage": {
+          "$ref": "result.schema.json#/$defs/usage"
+        },
+        "note": {
+          "type": "string",
+          "description": "backend 吐出的阶段性一句话，如正在跑测试"
+        },
+        "session_id": {
+          "type": "string",
+          "description": "backend 一拿到会话 id 就报，reducer 记到节点状态，续接用"
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "本次尝试至今的输出行数（累计）"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "本次尝试至今的输出字节数（累计）"
+        }
+      }
+    },
+    "p_node_result": {
+      "type": "object",
+      "required": [
+        "result"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "$ref": "result.schema.json"
+        },
+        "charge_id": {
+          "$ref": "executors.schema.json#/$defs/digest",
+          "description": "这次结果已按该身份记进额度账本（或因账本写失败留在运行器内存待补写）。只有带 params.executors、真正交给 runtime 跑完的尝试才有；跑前失败、gate、中断收尾都没有。resume 按它把账本里缺的 charge 补上（执行者与额度源取同一尝试最近一次 executor_selected，用量取本 result.usage，at 取本事件 ts）"
+        }
+      },
+      "description": "外层 node/attempt 必须等于 result.node/attempt，reducer 必检。node_finished 表示 result.status=ok（业务判决 fail/block 也算 ok），node_failed 表示 result.status=failed。charge_id 可选，旧日志没有"
+    },
+    "p_retry": {
+      "type": "object",
+      "required": [
+        "trigger",
+        "next_attempt",
+        "remaining"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "next_attempt": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string",
+          "description": "业务重试带人工留言与判决理由；基础设施重试写“<节点> 后端/输出失败，原地重跑第 N 次”"
+        },
+        "trigger": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "触发重试的节点（失败的那个）。业务重试的外层 node 是 retry.from 目标；基础设施重试和换执行者重跑的外层 node 与 trigger 相同"
+        },
+        "restored_tree": {
+          "$ref": "#/$defs/git_oid",
+          "description": "重跑前工作树已恢复成的实际树（2026-10-20；2026-10-29 改）：整树恢复时等于恢复点（被作废尝试里最早开始的碰树尝试的 tree_before），被否尝试及其后代写的文件不留给重跑；恢复点之后有不被这次重试作废的写者跑完时只按路径回滚（见 restored_paths），这时是回滚后的实际树，不等于任何 tree_before。没有被作废的碰树尝试时不给；中断恢复不经过这里"
+        },
+        "restored_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "按路径回滚时才有（2026-10-29）：撤回到恢复点的路径（被作废尝试改过、kept_writers 没碰的）；没有这个字段即整树恢复"
+        },
+        "kept_writers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "description": "按路径回滚时才有（2026-10-29）：恢复点之后跑完、不被这次重试作废、结果保留的写者"
+        },
+        "switch": {
+          "const": true,
+          "description": "换执行者重跑：节点带 params.executors（有池），上一次尝试以 quota_exhausted 失败，且调度器选得出下一个候选，就换成它原地重跑自身（外层 node = trigger）。这是 quota_exhausted 唯一允许的重试，不消耗 infra_retries 也不消耗 retry.max，另记节点的 switches，上限是候选数；没有这个字段的 retry_scheduled 仍然拒绝以 quota_exhausted 为触发。另两种情形不经过这里：无池时 quota_exhausted 是终结失败，直接走 --fail 边；候选耗尽（一个都选不出）时是轮级暂停 paused(reason=budget_exceeded, no_executor=true)"
+        }
+      },
+      "description": "业务重试：外层 node = retry.from 目标；基础设施重试：外层 node = trigger = 失败节点自身；换执行者重跑（switch=true）：外层 node = trigger = 失败节点自身。attempt 是它刚结束的尝试号"
+    },
+    "p_violation": {
+      "type": "object",
+      "required": [
+        "diff_digest",
+        "violations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "diff_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "violations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "rule",
+              "action"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "write_paths",
+                  "forbid_paths",
+                  "commands",
+                  "network"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "reverted",
+                  "flagged"
+                ],
+                "description": "forbid_paths 直接 reverted；其他 flagged 等解决者"
+              }
+            }
+          }
+        }
+      }
+    },
+    "p_paused": {
+      "type": "object",
+      "required": [
+        "reason",
+        "prompt",
+        "options",
+        "after_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/pause_reason"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "给人看的一句话"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "action"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "description": "选项键；前沿较大时允许多位数字，例如 10"
+              },
+              "label": {
+                "type": "string"
+              },
+              "action": {
+                "$ref": "#/$defs/human_action_kind"
+              }
+            }
+          }
+        },
+        "frontier": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "select_frontier 时的候选支线"
+        },
+        "no_executor": {
+          "const": true,
+          "description": "reason=budget_exceeded 且带此标记时，这是执行者调度器选不出候选的轮级暂停（没有可用的执行者），不是预算超了；旧日志没有此字段，按选项里的固定继续写法区分"
+        },
+        "earliest_recovery": {
+          "type": "string",
+          "format": "date-time",
+          "description": "no_executor 暂停中，某个候选自己会恢复的最早时刻（UTC）；没有候选会自己恢复时不给，要人处理"
+        },
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "构造此事件时日志的最后一个 seq，用于区分内容相同的两次事件"
+        }
+      },
+      "description": "暂停。human gate、judge needs_human、boundary_violation 这类挂在节点上的暂停，外层带 node/attempt；budget_exceeded、no_progress、plan_review、select_frontier 这类轮级暂停不带。外层 node 与 attempt 成对：同时出现或同时缺席，schema 强制（2026-11-17 A-16）"
+    },
+    "human_action_kind": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject",
+        "stop",
+        "select",
+        "allow",
+        "revert_files",
+        "reject_round",
+        "note",
+        "continue",
+        "restart"
+      ]
+    },
+    "p_human": {
+      "type": "object",
+      "required": [
+        "action",
+        "by",
+        "after_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pause_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "回答哪个 paused 事件。只有 stop、note 可以主动发出，不必引用；restart 只能回答暂停，必带（2026-11-17 裁定 4）"
+        },
+        "action": {
+          "$ref": "#/$defs/human_action_kind"
+        },
+        "by": {
+          "type": "string",
+          "description": "用户名或通道身份"
+        },
+        "via": {
+          "type": "string",
+          "description": "回答从哪个入口来，如 tui、cli、mcp；开放字符串，历史日志里的其他来源照读"
+        },
+        "note": {
+          "type": "string"
+        },
+        "selection": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restart_from": {
+          "type": "string",
+          "description": "restart 时的起点：best、seed 或 commit"
+        },
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "构造此事件时日志的最后一个 seq，用于区分内容相同的两次事件"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "approve",
+                  "reject",
+                  "select",
+                  "allow",
+                  "revert_files",
+                  "reject_round",
+                  "continue",
+                  "restart"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pause_seq"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "select"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "selection"
+            ],
+            "properties": {
+              "selection": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "note"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "note"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "restart"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "restart_from"
+            ]
+          }
+        }
+      ]
+    },
+    "p_resumed": {
+      "type": "object",
+      "required": [
+        "pause_seq"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pause_seq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "p_round_finished": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "tree",
+        "accepted",
+        "accepted_by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "description": "failure 轮永不接纳：outcome=failure 时 accepted 只能是 false（2026-11-17 A-16）"
+        },
+        "tree": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "commit": {
+          "$ref": "#/$defs/git_oid",
+          "description": "被接纳才有：支线上的新 commit"
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "accepted_by": {
+          "type": "string",
+          "enum": [
+            "builtin",
+            "program",
+            "judge",
+            "none"
+          ],
+          "description": "judge 接纳在账本里标为模型接纳，与程序验证接纳区分"
+        },
+        "ended_by": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "真正让本轮结束的节点（带 ends 的那个）；outcome 的输出取它"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "accepted": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "commit"
+            ],
+            "properties": {
+              "accepted_by": {
+                "enum": [
+                  "builtin",
+                  "program",
+                  "judge"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "accepted": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "accepted_by": {
+                "const": "none"
+              }
+            },
+            "not": {
+              "required": [
+                "commit"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "failure"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "accepted": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "p_decision": {
+      "type": "object",
+      "required": [
+        "action",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "continue",
+            "pause",
+            "stop",
+            "restart"
+          ]
+        },
+        "by": {
+          "type": "string",
+          "enum": [
+            "builtin",
+            "program",
+            "judge"
+          ]
+        },
+        "rule": {
+          "type": "string",
+          "description": "触发的规则原文"
+        },
+        "stop_reason": {
+          "$ref": "#/$defs/stop_reason"
+        },
+        "restart_from": {
+          "type": "string",
+          "description": "best、seed 或 program 给的 commit"
+        },
+        "pause_reason": {
+          "$ref": "#/$defs/pause_reason",
+          "description": "action=pause 时必带，崩在 decision 和 paused 之间也能恢复"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "stop"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stop_reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "restart"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "restart_from"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "pause"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pause_reason"
+            ]
+          }
+        }
+      ]
+    },
+    "p_branch_created": {
+      "type": "object",
+      "required": [
+        "from_branch",
+        "commit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from_branch": {
+          "type": "string"
+        },
+        "from_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "commit": {
+          "$ref": "#/$defs/git_oid"
+        }
+      }
+    },
+    "p_run_finished": {
+      "type": "object",
+      "required": [
+        "status",
+        "stop_reason",
+        "totals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failure",
+            "stopped"
+          ]
+        },
+        "stop_reason": {
+          "$ref": "#/$defs/stop_reason",
+          "description": "每个退出都有原因。单轮成功就是 rounds"
+        },
+        "outcome": {
+          "type": "object",
+          "description": "结束节点（round_finished.ended_by）的输出。历史兼容：子 loop 节点未实现（R74），result.schema 里保留的子 loop 结果形状 out_loop.outcome.output 曾取自这里"
+        },
+        "totals": {
+          "type": "object",
+          "required": [
+            "rounds",
+            "usage"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "rounds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "usage": {
+              "$ref": "result.schema.json#/$defs/usage"
+            },
+            "per_branch": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "result.schema.json#/$defs/usage"
+              },
+              "description": "按支线分的用量。只读兼容：当前引擎不产生，读取路径保留"
+            },
+            "costs": {
+              "type": "object",
+              "description": "按币种分账：{CNY: 12.5, USD: 0.3}",
+              "propertyNames": {
+                "pattern": "^[A-Z]{3}$"
+              },
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "人话原因，尤其 unrecoverable 时写具体异常，如'发布目标工作树不干净'"
+        }
+      }
+    },
+    "p_boundary_resolved": {
+      "type": "object",
+      "required": [
+        "violation_seq",
+        "resolver",
+        "resolution",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "description": "boundary_violation 的裁决。resolver=human 时必须在同一暂停内、人的 human_action 之后、resumed 之前；resolver=judge/policy 时这是唯一记录",
+      "properties": {
+        "pause_seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resolver": {
+          "type": "string",
+          "enum": [
+            "human",
+            "judge",
+            "policy"
+          ],
+          "description": "policy 指 on_violation=revert 的自动处理"
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "revert_files",
+            "reject_round"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reverted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "被回滚的路径"
+        },
+        "violation_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "被裁决的 boundary_violation 事件的 seq"
+        }
+      }
+    },
+    "p_rule_evaluated": {
+      "type": "object",
+      "required": [
+        "slot",
+        "key",
+        "output_digest",
+        "output",
+        "after_seq"
+      ],
+      "additionalProperties": false,
+      "description": "iteration 用户程序跑了一次。让轮末判定在日志里看得见",
+      "properties": {
+        "slot": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "exit",
+            "pause",
+            "restart",
+            "decide",
+            "restart_from"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "description": "该程序在 loop 定义里的 JSON pointer"
+        },
+        "output": {
+          "type": "object",
+          "description": "程序返回，已过 user_program_returns"
+        },
+        "output_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "usage": {
+          "$ref": "result.schema.json#/$defs/usage"
+        },
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "构造时日志的最后一个 seq，让两次相同的程序调用身份不同"
+        },
+        "invalidated": {
+          "type": "boolean",
+          "default": false,
+          "description": "程序改了树或越界，输出作废；仍记录以便日志里看得见原因"
+        }
+      }
+    },
+    "p_published": {
+      "type": "object",
+      "required": [
+        "to",
+        "source",
+        "commit",
+        "previous"
+      ],
+      "additionalProperties": false,
+      "description": "被接纳的轮发布到目标分支。只发生在 round_finished accepted=true 之后。reducer 核对 source 等于该轮接纳的 commit；loop.publish.fast_forward_only 不为 false 时还要求 commit 等于 source",
+      "properties": {
+        "to": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/git_oid",
+          "description": "被接纳的轮的 commit，必须等于该轮 round_finished.commit"
+        },
+        "commit": {
+          "$ref": "#/$defs/git_oid",
+          "description": "目标分支实际得到的 commit：快进时等于 source，非快进时是合并 commit"
+        },
+        "previous": {
+          "$ref": "#/$defs/git_oid",
+          "description": "目标分支发布前的 commit"
+        }
+      }
+    },
+    "p_round_candidate": {
+      "type": "object",
+      "required": [
+        "tree"
+      ],
+      "additionalProperties": false,
+      "description": "本轮节点工作全部结束、轮末判定（用户程序、accept）开始前，工作区的树。判定程序改了树或崩溃后重跑，都以它为准恢复；它让崩溃恢复不需要日志之外的状态文件",
+      "properties": {
+        "tree": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "changed_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "相对本轮 base_tree 的改动"
+        },
+        "after_seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "构造时日志的最后一个 seq（2026-10-20）。只在候选树回到本轮先前出现过的树（重试恢复工作树后 A→B→A）时带上，否则与先前那条 id 相同会被去重吞掉"
+        }
+      }
+    },
+    "p_executor_selected": {
+      "type": "object",
+      "required": [
+        "executor",
+        "subscription",
+        "skipped"
+      ],
+      "additionalProperties": false,
+      "description": "执行者调度器为 node 的第 attempt 次尝试选定了执行者（node/attempt 在事件外层）。skipped 按候选顺序列出排在被选者前面、被跳过的候选及原因；全部不可用时不发本事件，轮级暂停 budget_exceeded。只记录选择，不改变节点状态",
+      "properties": {
+        "executor": {
+          "$ref": "executors.schema.json#/$defs/executor"
+        },
+        "subscription": {
+          "$ref": "executors.schema.json#/$defs/name"
+        },
+        "pool": {
+          "$ref": "executors.schema.json#/$defs/name",
+          "description": "候选来自哪个池，只作记录"
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "executors.schema.json#/$defs/skipped"
+          }
+        }
+      }
+    }
+  }
+}

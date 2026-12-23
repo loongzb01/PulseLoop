@@ -1,0 +1,120 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "loop",
+  "description": "在 calc.py 里添加 power(a, b) 函数，并在 test_calc.py 补充对应测试",
+  "nodes": {
+    "engineer": {
+      "kind": "agent",
+      "params": {
+        "backend": "codex",
+        "model": "gpt-6.1-sol",
+        "task": "在 calc.py 中添加 power(a, b)（返回 a 的 b 次方），并在 test_calc.py 中为 power 补充单元测试；只改这两个文件；如有上次测试失败原因，先据此修复"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "tests": {
+      "kind": "check",
+      "params": {
+        "provider": "tests",
+        "args": {
+          "command": "python3 -m unittest"
+        }
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      },
+      "join": "any"
+    },
+    "ask_engineer": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "reason": "plan_review",
+        "prompt": "engineer 重试耗尽：backend 报错。是否接纳并继续？"
+      }
+    },
+    "ask_tests": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "reason": "plan_review",
+        "prompt": "tests 重试耗尽：python3 -m unittest 不通过。是否接纳并继续？"
+      }
+    },
+    "approve": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "reason": "merge_review",
+        "prompt": "测试已通过。是否批准合并到 main？"
+      },
+      "ends": "success",
+      "join": "any"
+    }
+  },
+  "edges": [
+    {
+      "from": "engineer",
+      "to": "tests"
+    },
+    {
+      "from": "engineer",
+      "to": "ask_engineer",
+      "when": {
+        "on_failure": true
+      }
+    },
+    {
+      "from": "ask_engineer",
+      "to": "tests",
+      "when": {
+        "field": "verdict",
+        "equals": "pass"
+      }
+    },
+    {
+      "from": "tests",
+      "to": "ask_tests",
+      "when": {
+        "on_failure": true
+      }
+    },
+    {
+      "from": "tests",
+      "to": "approve",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "ask_tests",
+      "to": "approve",
+      "when": {
+        "field": "verdict",
+        "equals": "pass"
+      }
+    }
+  ],
+  "iteration": {
+    "max_rounds": 1
+  },
+  "boundary": {
+    "write_paths": [
+      "calc.py",
+      "test_calc.py"
+    ],
+    "network": false
+  },
+  "publish": {
+    "to": "main",
+    "require_human": true
+  }
+}

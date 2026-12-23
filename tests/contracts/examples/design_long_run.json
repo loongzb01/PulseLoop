@@ -1,0 +1,53 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "实现一个要跑一两小时的代码任务",
+  "verify": "python3 -m unittest",
+  "steps": [
+    {
+      "id": "code",
+      "kind": "agent",
+      "does": "按任务改 src/ 下的代码并补测试",
+      "with": {
+        "backend": "claude"
+      },
+      "timeout": "2h",
+      "idle": "20m",
+      "write": [
+        "src/",
+        "tests/"
+      ],
+      "on_fail": {
+        "means": "改坏了",
+        "back_to": "code",
+        "max": 1,
+        "exhausted": "failure"
+      }
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "does": "python3 -m unittest",
+      "timeout": "1h30m",
+      "idle": "15m",
+      "on_fail": {
+        "means": "测试不过",
+        "back_to": "code",
+        "max": 2,
+        "exhausted": "failure"
+      }
+    }
+  ],
+  "stop": {
+    "rounds": 1
+  },
+  "boundary": {
+    "write": [
+      "src/",
+      "tests/",
+      "README.md"
+    ],
+    "network": false,
+    "human_before": []
+  },
+  "approve_before_publish": false
+}

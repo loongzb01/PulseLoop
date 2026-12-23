@@ -1,0 +1,5 @@
+{
+  "supported": false,
+  "milestone": "none",
+  "why": "多 Work Package 的并行 orchestration 协议不进 v2（方向文档 §14）。此夹具只用于词汇覆盖，评测跳过。"
+}

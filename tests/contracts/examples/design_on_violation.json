@@ -1,0 +1,52 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "完成任务",
+  "verify": "检查通过",
+  "steps": [
+    {
+      "id": "write",
+      "kind": "agent",
+      "does": "编写 README",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "write",
+        "max": 0,
+        "exhausted": "failure"
+      }
+    },
+    {
+      "id": "lines",
+      "kind": "check",
+      "does": "README 不超过 100 行",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "write",
+        "max": 2,
+        "exhausted": "ask"
+      }
+    },
+    {
+      "id": "purpose",
+      "kind": "judge",
+      "does": "README 说明项目用途",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "write",
+        "max": 2,
+        "exhausted": "ask"
+      }
+    }
+  ],
+  "stop": {
+    "rounds": 1
+  },
+  "boundary": {
+    "write": [
+      "."
+    ],
+    "network": false,
+    "human_before": [],
+    "on_violation": "revert"
+  },
+  "approve_before_publish": false
+}

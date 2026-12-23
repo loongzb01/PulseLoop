@@ -1,0 +1,85 @@
+{
+  "spec": {
+    "schema": "pulseloop.design/1",
+    "goal": "在 calc.py 里添加 power(a, b) 函数，并在 test_calc.py 补充对应测试",
+    "steps": [
+      {
+        "id": "engineer",
+        "kind": "agent",
+        "does": "在 calc.py 中添加 power(a, b)（返回 a 的 b 次方），并在 test_calc.py 中为 power 补充单元测试；只改这两个文件；如有上次测试失败原因，先据此修复",
+        "on_fail": {
+          "means": "backend 报错",
+          "back_to": "engineer",
+          "max": 2,
+          "exhausted": "ask"
+        }
+      },
+      {
+        "id": "tests",
+        "kind": "check",
+        "does": "python3 -m unittest",
+        "on_fail": {
+          "means": "python3 -m unittest 不通过",
+          "back_to": "engineer",
+          "max": 2,
+          "exhausted": "ask"
+        }
+      }
+    ],
+    "verify": "python3 -m unittest",
+    "stop": {
+      "rounds": 1
+    },
+    "approve_before_publish": true,
+    "boundary": {
+      "write": [
+        "calc.py",
+        "test_calc.py"
+      ],
+      "human_before": [
+        "publish"
+      ],
+      "network": false
+    },
+    "publish": {
+      "to": "main"
+    }
+  },
+  "notes": [],
+  "holes": [
+    {
+      "node": "engineer",
+      "path": "params.task",
+      "value": "在 calc.py 中添加 power(a, b)（返回 a 的 b 次方），并在 test_calc.py 中为 power 补充单元测试；只改这两个文件；如有上次测试失败原因，先据此修复"
+    },
+    {
+      "node": "tests",
+      "path": "params.provider",
+      "value": "tests"
+    },
+    {
+      "node": "tests",
+      "path": "params.args",
+      "value": {
+        "command": "python3 -m unittest"
+      }
+    },
+    {
+      "node": "ask_engineer",
+      "path": "params.prompt",
+      "value": "engineer 重试耗尽：backend 报错。是否接纳并继续？"
+    },
+    {
+      "node": "ask_tests",
+      "path": "params.prompt",
+      "value": "tests 重试耗尽：python3 -m unittest 不通过。是否接纳并继续？"
+    },
+    {
+      "node": "approve",
+      "path": "params.prompt",
+      "value": "测试已通过。是否批准合并到 main？"
+    }
+  ],
+  "loop_digest": "sha256:53c68d6d07989438abfa106a949e3034697fdab4efc0067646fb6319f941ccad",
+  "readback": true
+}

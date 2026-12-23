@@ -1,0 +1,55 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "b2_on_failure_no_retry",
+ "nodes": {
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   }
+  },
+  "oops": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  },
+  "happy": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "chk",
+   "to": "happy",
+   "when": {
+    "field": "status",
+    "equals": "pass"
+   }
+  },
+  {
+   "from": "chk",
+   "to": "oops",
+   "when": {
+    "on_failure": true
+   }
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

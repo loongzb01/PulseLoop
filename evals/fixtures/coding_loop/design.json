@@ -1,0 +1,67 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "完成编码任务，审核后发布",
+  "verify": "测试与评审都通过",
+  "steps": [
+    {
+      "id": "engineer",
+      "kind": "agent",
+      "does": "按 {{vars.task}} 修改代码",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "engineer",
+        "max": 2,
+        "exhausted": "failure"
+      }
+    },
+    {
+      "id": "tests",
+      "kind": "check",
+      "does": "运行项目测试",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "engineer",
+        "max": 2,
+        "exhausted": "failure"
+      }
+    },
+    {
+      "id": "review",
+      "kind": "judge",
+      "does": "核对任务完成且测试通过",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "engineer",
+        "max": 2,
+        "exhausted": "failure"
+      }
+    }
+  ],
+  "stop": {
+    "rounds": 1
+  },
+  "boundary": {
+    "write": [
+      "src/",
+      "tests/"
+    ],
+    "forbid_paths": [
+      ".agent/"
+    ],
+    "forbid_commands": [
+      "git commit"
+    ],
+    "network": false,
+    "human_before": []
+  },
+  "approve_before_publish": true,
+  "publish": {
+    "to": "main"
+  },
+  "vars": [
+    {
+      "name": "task",
+      "required": true
+    }
+  ]
+}

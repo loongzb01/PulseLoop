@@ -1,0 +1,55 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "b_two_fail_edges",
+ "nodes": {
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   }
+  },
+  "fixa": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  },
+  "fixb": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "chk",
+   "to": "fixa",
+   "when": {
+    "field": "status",
+    "equals": "fail"
+   }
+  },
+  {
+   "from": "chk",
+   "to": "fixb",
+   "when": {
+    "on_failure": true
+   }
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

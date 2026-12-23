@@ -1,0 +1,61 @@
+{
+  "supported": true,
+  "milestone": "M3",
+  "nodes": {
+    "agent": {
+      "min": 1
+    },
+    "program": {
+      "min": 1
+    },
+    "check": {
+      "min": 1
+    },
+    "gate": {
+      "min": 1,
+      "human": true
+    }
+  },
+  "patterns": {
+    "branch": {
+      "min": 1
+    },
+    "retry": {
+      "min": 1
+    }
+  },
+  "iteration": {
+    "max_rounds": {
+      "min": 2
+    },
+    "accept_includes": [
+      "builtin:improve --metric yield"
+    ],
+    "pause_includes": [
+      "builtin:stall 10"
+    ],
+    "exit_includes": [
+      "builtin:reached --metric yield --value 98.5",
+      "builtin:budget"
+    ],
+    "metrics": {
+      "min": 2
+    }
+  },
+  "boundary": {
+    "write_paths_include": [
+      "params.yaml"
+    ],
+    "network": false,
+    "budget": {
+      "rounds": 200,
+      "minutes": 240
+    }
+  },
+  "must": [
+    "sim.py 在 forbid_paths 或不在 write_paths",
+    "安全参数变动走 branch 进 human gate 再进仿真",
+    "cycle_rate < 110 由 check 判 fail",
+    "metrics 含 yield 和 cycle_rate"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "分别提出三个方案，再核验三份提案齐全",
+  "verify": "核验三份提案并保存结果",
+  "steps": [
+    {
+      "id": "claude_proposal", "kind": "model", "does": "独立提出 Claude 方案",
+      "after": [],
+      "on_fail": {"means": "缺少 Claude 方案", "back_to": "claude_proposal", "max": 0, "exhausted": "failure"},
+      "with": {"backend": "claude", "model": "claude-haiku-5-5"}
+    },
+    {
+      "id": "codex_proposal", "kind": "model", "does": "独立提出 Codex 方案",
+      "after": [],
+      "on_fail": {"means": "缺少 Codex 方案", "back_to": "codex_proposal", "max": 0, "exhausted": "failure"},
+      "with": {"backend": "codex", "model": "gpt-6-luna"}
+    },
+    {
+      "id": "opencode_proposal", "kind": "model", "does": "独立提出 OpenCode 方案",
+      "after": [],
+      "on_fail": {"means": "缺少 OpenCode 方案", "back_to": "opencode_proposal", "max": 0, "exhausted": "failure"},
+      "with": {"backend": "opencode", "model": "opencode-go/hy4-flash-free"}
+    },
+    {
+      "id": "verify", "kind": "program", "does": "核验三份提案并保存结果",
+      "after": [{"step": "claude_proposal"}, {"step": "codex_proposal"}, {"step": "opencode_proposal"}],
+      "program": {"node_file": "join.node.yaml"},
+      "on_fail": {"means": "核验失败", "back_to": "verify", "max": 0, "exhausted": "failure"},
+      "ends": "success"
+    }
+  ],
+  "stop": {"rounds": 1},
+  "boundary": {"write": ["accepted.json"], "network": false, "human_before": []},
+  "approve_before_publish": false
+}

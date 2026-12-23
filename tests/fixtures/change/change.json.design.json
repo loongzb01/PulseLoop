@@ -1,0 +1,169 @@
+{
+  "spec": {
+    "schema": "pulseloop.design/1",
+    "goal": "在目标代码仓库上按 vars.task 做一次小改动，经测试、审查和人工审批后快进合入 main",
+    "verify": "vars.test_cmd 测试通过，且 review 判定改动只做了任务要求的事、测试真覆盖了改动",
+    "steps": [
+      {
+        "id": "implement",
+        "kind": "agent",
+        "does": "完成任务 {{vars.task}}：只改 src/ 和 tests/；改完自己跑一遍测试（{{vars.test_cmd}}），再总结改了什么、测试结果如何",
+        "with": {
+          "backend": "kimi",
+          "model": "kimi-code/k3",
+          "effort": "high"
+        },
+        "timeout": "2h",
+        "write": [
+          "src/",
+          "tests/"
+        ],
+        "on_fail": {
+          "means": {
+            "value": "agent 后端报错或超时",
+            "assumed": true
+          },
+          "back_to": "implement",
+          "max": {
+            "value": 1,
+            "assumed": true
+          },
+          "exhausted": {
+            "value": "ask",
+            "assumed": true
+          }
+        }
+      },
+      {
+        "id": "ci",
+        "kind": "check",
+        "does": "{{vars.test_cmd}}",
+        "with": {
+          "provider": "tests"
+        },
+        "timeout": "1h",
+        "on_fail": {
+          "means": "测试失败，带失败信息让 implement 重试",
+          "back_to": "implement",
+          "max": 3,
+          "exhausted": "ask"
+        }
+      },
+      {
+        "id": "review",
+        "kind": "judge",
+        "does": "只读审查本次改动：是否只做了任务 {{vars.task}} 要求的事、没有顺手改别的、测试是否真覆盖了改动。pass=全部满足；block=有越界改动或测试没覆盖（给出理由）；needs_human=无法判断",
+        "with": {
+          "backend": "codex",
+          "model": "gpt-6.1-sol",
+          "effort": "high"
+        },
+        "on_fail": {
+          "means": "review 判 block，带理由回 implement 重试",
+          "back_to": "implement",
+          "max": 3,
+          "exhausted": "ask",
+          "when": {
+            "field": "verdict",
+            "equals": "block"
+          }
+        }
+      }
+    ],
+    "stop": {
+      "rounds": 1
+    },
+    "boundary": {
+      "write": [
+        "src/",
+        "tests/"
+      ],
+      "network": false,
+      "human_before": [
+        "publish"
+      ]
+    },
+    "approve_before_publish": true,
+    "publish": {
+      "to": "main",
+      "fast_forward_only": true
+    },
+    "vars": [
+      {
+        "name": "task",
+        "required": true
+      },
+      {
+        "name": "test_cmd",
+        "default": "pytest -q"
+      }
+    ]
+  },
+  "notes": [
+    {
+      "at": "implement.with.model",
+      "text": "用户说的 k3 即 kimi 清单中的 kimi-code/k3"
+    },
+    {
+      "at": "implement.on_fail",
+      "text": "用户没说 implement 自身出错（后端报错/超时）怎么办，假设重试 1 次、仍失败则问人"
+    },
+    {
+      "at": "ci.on_fail/review.on_fail",
+      "text": "用户要求 ci 与 review 共用 3 次重试；设计稿只能逐步写 max，两处都写 3，是否共用计数以编译结果为准"
+    },
+    {
+      "at": "review",
+      "text": "needs_human 时问人；judge 只读"
+    },
+    {
+      "at": "approve",
+      "text": "approve_before_publish=true 自动生成名为 approve 的发布前人审 gate，代替手写的 approve 步骤（重名冲突）；展示变更摘要与 review 理由在填空阶段配置"
+    },
+    {
+      "at": "vars",
+      "text": "task 每次运行必填；test_cmd 默认 pytest -q"
+    }
+  ],
+  "holes": [
+    {
+      "node": "implement",
+      "path": "params.task",
+      "value": "完成任务：{{vars.task}}\n要求：\n- 只改 src/ 和 tests/ 下的文件，只做任务要求的事，不要顺手重构或改动无关代码。\n- 为改动补上或更新测试，确保测试真正覆盖改动。\n- 不要运行任何 git 命令，不要联网。\n- 改完自己跑一遍测试：{{vars.test_cmd}}\n- 最后总结：改了哪些文件、各改了什么、测试命令与结果。"
+    },
+    {
+      "node": "ci",
+      "path": "params.args",
+      "value": {
+        "command": "{{vars.test_cmd}}"
+      }
+    },
+    {
+      "node": "review",
+      "path": "params.prompt",
+      "value": "只读审查本次改动（不要修改任何文件）。任务是：{{vars.task}}\n逐条判断：\n1. 改动是否只做了任务要求的事；\n2. 是否顺手改了与任务无关的代码（含格式化、重命名、重构）；\n3. 测试是否真正覆盖了本次改动（而不只是能跑通）。\n判决：pass=三条全部满足；block=有越界改动或测试没覆盖改动，reasons 里写清具体文件和问题，便于重做；needs_human=信息不足无法判断，reasons 里说明缺什么。"
+    },
+    {
+      "node": "ask_implement",
+      "path": "params.prompt",
+      "value": "implement 重试耗尽：agent 后端报错或超时。是否接纳并继续？"
+    },
+    {
+      "node": "ask_ci",
+      "path": "params.prompt",
+      "value": "ci 重试耗尽：测试失败，带失败信息让 implement 重试。是否接纳并继续？"
+    },
+    {
+      "node": "ask_review",
+      "path": "params.prompt",
+      "value": "review 重试耗尽：review 判 block，带理由回 implement 重试。是否接纳并继续？"
+    },
+    {
+      "node": "approve",
+      "path": "params.prompt",
+      "value": "任务：{{vars.task}}\n请查看本轮的变更摘要（implement 的 summary 与改动文件）和 review 的判决理由后决定：是否合并到 main？"
+    }
+  ],
+  "loop_digest": "sha256:61d4fbc2e0e127b4dc7272317371a98e3eee98dc8cc9496ceeef8dbcc232590d",
+  "readback": true
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "blank",
+  "template": "blank",
+  "description": "空模板 从零搭起",
+  "nodes": {},
+  "edges": []
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "pulseloop.checker/2",
+  "status": "fail",
+  "summary": "2 failed, 14 passed",
+  "findings": [
+    { "severity": "error", "code": "TEST_FAILED", "message": "test_bom_header fails: expected 'abc' got '﻿abc'", "path": "tests/test_parser.py", "line": 41 },
+    { "severity": "error", "code": "TEST_FAILED", "message": "test_bom_roundtrip fails", "path": "tests/test_parser.py", "line": 58 }
+  ],
+  "data": { "passed": 14, "failed": 2 },
+  "checker": { "name": "tests", "version": "2.0.0" }
+}

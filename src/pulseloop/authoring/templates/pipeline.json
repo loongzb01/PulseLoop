@@ -1,0 +1,66 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "pipeline",
+  "template": "pipeline",
+  "description": "纯程序串 extract→transform→load",
+  "vars": {
+    "input": {
+      "description": "输入数据路径",
+      "required": true
+    }
+  },
+  "nodes": {
+    "extract": {
+      "kind": "program",
+      "timeout_seconds": 300,
+      "params": {
+        "argv": [
+          "python3",
+          "extract.py",
+          "{{vars.input}}"
+        ]
+      }
+    },
+    "transform": {
+      "kind": "program",
+      "timeout_seconds": 300,
+      "params": {
+        "argv": [
+          "python3",
+          "transform.py"
+        ]
+      }
+    },
+    "load": {
+      "kind": "program",
+      "timeout_seconds": 300,
+      "params": {
+        "argv": [
+          "python3",
+          "load.py"
+        ]
+      },
+      "ends": "success"
+    }
+  },
+  "edges": [
+    {
+      "from": "extract",
+      "to": "transform"
+    },
+    {
+      "from": "transform",
+      "to": "load"
+    }
+  ],
+  "boundary": {
+    "write_paths": [
+      "data/"
+    ],
+    "commands": {
+      "allow": [
+        "python3"
+      ]
+    }
+  }
+}

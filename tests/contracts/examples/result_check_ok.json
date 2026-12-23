@@ -1,0 +1,28 @@
+{
+  "node": "tests",
+  "kind": "check",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-10-08T14:05:42Z",
+  "finished_at": "2026-10-08T14:05:58Z",
+  "input_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000004",
+  "output_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000005",
+  "output": {
+    "status": "fail",
+    "summary": "2 failed, 14 passed",
+    "findings": [
+      {
+        "severity": "error",
+        "message": "test_bom_header fails"
+      }
+    ],
+    "data": {
+      "passed": 14,
+      "failed": 2
+    }
+  },
+  "workspace": {
+    "tree_before": "9c3e1f0000000000000000000000000000000001",
+    "tree_after": "9c3e1f0000000000000000000000000000000001"
+  }
+}

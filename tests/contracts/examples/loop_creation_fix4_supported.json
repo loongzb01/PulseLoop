@@ -1,0 +1,13 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "creation_fix4",
+  "nodes": {
+    "n": {
+      "kind": "notify",
+      "params": {
+        "message": "done"
+      }
+    }
+  },
+  "edges": []
+}

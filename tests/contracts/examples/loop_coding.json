@@ -1,0 +1,111 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "coding_loop",
+  "title": "编码闭环",
+  "template": "coding",
+  "vars": {
+    "task": {
+      "description": "要做的改动",
+      "required": true
+    }
+  },
+  "nodes": {
+    "engineer": {
+      "kind": "agent",
+      "params": {
+        "task": "{{vars.task}}",
+        "backend": "dsh",
+        "write_paths": [
+          "src/",
+          "tests/"
+        ]
+      }
+    },
+    "tests": {
+      "kind": "check",
+      "params": {
+        "provider": "tests",
+        "args": {
+          "command": "pytest -q"
+        }
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "review": {
+      "kind": "judge",
+      "params": {
+        "prompt": "审查本次 diff 是否只做了任务要求的事且有测试覆盖",
+        "model": "deepseek-v4-flash"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "approve": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "reason": "merge_review",
+        "prompt": "合并到 main 吗"
+      },
+      "ends": "success"
+    }
+  },
+  "edges": [
+    {
+      "from": "engineer",
+      "to": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "review",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "review",
+      "to": "approve",
+      "when": {
+        "field": "verdict",
+        "equals": "pass"
+      }
+    }
+  ],
+  "boundary": {
+    "write_paths": [
+      "src/",
+      "tests/"
+    ],
+    "forbid_paths": [
+      ".agent/",
+      "secrets/"
+    ],
+    "commands": {
+      "forbid": [
+        "git push",
+        "rm -rf",
+        "curl"
+      ]
+    },
+    "network": false,
+    "budget": {
+      "cost": 5,
+      "currency": "USD",
+      "minutes": 60,
+      "rounds": 1
+    },
+    "on_violation": "ask"
+  },
+  "publish": {
+    "to": "main"
+  }
+}

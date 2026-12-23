@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulseloop"
+version = "2.0.0a0"
+description = "Model-independent agent workflows with explicit verification, event replay and human approval"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.12"
+dependencies = [
+  "jsonschema>=4.23",
+  "httpx>=0.27",
+  "pyyaml>=6",
+  "referencing>=0.35",
+  "jsonschema-specifications>=2023.12",
+  "textual>=0.80",
+  "mcp>=1.28,<2",
+]
+
+[project.urls]
+Repository = "https://github.com/loongzb01/PulseLoop"
+Issues = "https://github.com/loongzb01/PulseLoop/issues"
+Homepage = "https://loongzb01.github.io/PulseLoop/"
+
+[project.scripts]
+pulseloop = "pulseloop.interfaces.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-xdist>=3.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "fast_contract: 纯函数、schema、回放；每次改动都跑",
+  "integration: 真实子进程、git worktree；改 runtime、services 时跑",
+  "external: 需要真实模型 key；手动跑",
+  "serial: 不能和别的用例并行（抢共用资源或对机器负载敏感）；pytest -n 下同组用例落在同一个工作进程里顺序跑，要配 --dist loadgroup",
+]
+
+[project.entry-points."pulseloop.backends"]
+dsh = "pulseloop.runtime.backends.dsh:DshBackend"
+codex = "pulseloop.runtime.backends.codex:CodexBackend"
+codex-cloud = "pulseloop.runtime.backends.codex_cloud:CodexCloudBackend"
+claude = "pulseloop.runtime.backends.claude:ClaudeBackend"
+claude-cloud = "pulseloop.runtime.backends.claude_cloud:ClaudeCloudBackend"
+opencode = "pulseloop.runtime.backends.opencode:OpencodeBackend"
+kimi = "pulseloop.runtime.backends.kimi:KimiBackend"
+commandcode = "pulseloop.runtime.backends.commandcode:CommandCodeBackend"
+agy = "pulseloop.runtime.backends.agy:AgyBackend"
+agy-cloud = "pulseloop.runtime.backends.agy_cloud:AgyCloudBackend"
+devin = "pulseloop.runtime.backends.devin:DevinBackend"
+
+[project.entry-points."pulseloop.models"]
+deepseek = "pulseloop.runtime.models.deepseek:DeepSeekModel"
+openai = "pulseloop.runtime.models.openai:OpenAIModel"
+
+[project.entry-points."pulseloop.providers"]
+tests = "pulseloop.runtime.providers.tests:TestsProvider"
+script = "pulseloop.runtime.providers.script:ScriptProvider"
+aig = "pulseloop.runtime.providers.aig:AigProvider"
+
+[project.entry-points."pulseloop.channels"]
+stdout = "pulseloop.runtime.channels.stdout:StdoutChannel"
+
+[tool.setuptools.package-data]
+"pulseloop.authoring" = ["templates/*.json", "commands.yaml"]

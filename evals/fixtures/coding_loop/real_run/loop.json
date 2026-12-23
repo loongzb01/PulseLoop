@@ -1,0 +1,120 @@
+{
+  "boundary": {
+    "budget": {
+      "cost": 5,
+      "currency": "USD",
+      "minutes": 60,
+      "rounds": 1
+    },
+    "commands": {
+      "forbid": [
+        "git push",
+        "rm -rf",
+        "curl"
+      ]
+    },
+    "forbid_paths": [
+      ".agent/",
+      "secrets/"
+    ],
+    "network": true,
+    "on_violation": "ask",
+    "write_paths": [
+      "src/",
+      "tests/"
+    ]
+  },
+  "edges": [
+    {
+      "from": "engineer",
+      "to": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "review",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "review",
+      "to": "approve",
+      "when": {
+        "equals": "pass",
+        "field": "verdict"
+      }
+    }
+  ],
+  "name": "coding_demo",
+  "nodes": {
+    "approve": {
+      "ends": "success",
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "prompt": "合并到 main 吗",
+        "reason": "merge_review"
+      }
+    },
+    "engineer": {
+      "kind": "agent",
+      "params": {
+        "backend": "dsh",
+        "env": [
+          "DEEPSEEK_API_KEY",
+          "DSH_HOME"
+        ],
+        "task": "{{vars.task}}。只改 src/ 和 tests/ 下的文件，改完自己跑 python3 -m pytest -q 确认通过。",
+        "write_paths": [
+          "src/",
+          "tests/"
+        ]
+      },
+      "timeout_seconds": 900
+    },
+    "review": {
+      "kind": "judge",
+      "params": {
+        "env": [
+          "DEEPSEEK_API_KEY"
+        ],
+        "model": "deepseek-v4-flash",
+        "prompt": "审查本次 diff 是否只做了任务要求的事",
+        "provider": "deepseek"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "tests": {
+      "kind": "check",
+      "params": {
+        "args": {
+          "command": "python3 -m pytest -q"
+        },
+        "provider": "tests"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    }
+  },
+  "publish": {
+    "to": "main"
+  },
+  "schema": "pulseloop.loop/2",
+  "template": "coding",
+  "title": "编码闭环",
+  "vars": {
+    "task": {
+      "description": "要做的改动",
+      "required": true
+    }
+  }
+}

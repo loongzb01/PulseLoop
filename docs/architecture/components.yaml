@@ -1,0 +1,111 @@
+# 路径与依赖登记；规则解释以 ARCHITECTURE.md 为准；不写进度与数字。
+# exceptions: 静态 import 例外（文件 + imports + 理由）；过期登记报错。
+# dynamic_imports: 动态加载按文件 + 理由登记；ownership_exceptions: 字面量/调用形状所有权例外。
+# src 下不许符号链接目录；Python 源码只支持 UTF-8/ASCII。
+schema_version: 1
+updated_on: 2026-11-02
+
+layers:
+  - id: kernel
+    order: 1
+    root: src/pulseloop/kernel
+    role: 事件日志折叠成状态的纯函数与本地持久化；唯一能写事件日志的层
+    allowed: [contracts]
+    agents_md: src/pulseloop/kernel/AGENTS.md
+    details: docs/architecture/layers/kernel.md
+    required_headings: &seven [职责, 可以依赖, 不许做, 关键文件, 怎么验证, 改动规则, 现状]
+  - id: runtime
+    order: 2
+    root: src/pulseloop/runtime
+    role: 所有副作用（子进程、git、模型 API、通知）；只向内核报告事件
+    allowed: [contracts, kernel.events, kernel.types, kernel.state, kernel.ledger]
+    agents_md: src/pulseloop/runtime/AGENTS.md
+    details: docs/architecture/layers/runtime.md
+    required_headings: *seven
+  - id: services
+    order: 3
+    root: src/pulseloop/services
+    role: 运行用例入口，把 kernel 和 runtime 串起来
+    allowed: [contracts, kernel, runtime]
+    agents_md: src/pulseloop/services/AGENTS.md
+    details: docs/architecture/layers/services.md
+    required_headings: *seven
+  - id: authoring
+    order: 4
+    root: src/pulseloop/authoring
+    role: 改 loop 定义与生成 catalog；旁路，不依赖 runtime
+    allowed: [contracts, kernel.graph, kernel.types, kernel.events]
+    agents_md: src/pulseloop/authoring/AGENTS.md
+    details: docs/architecture/layers/authoring.md
+    required_headings: *seven
+  - id: interfaces
+    order: 5
+    root: src/pulseloop/interfaces
+    role: 薄壳（cli、mcp、tui、creator），不含业务逻辑
+    allowed: [services, authoring, runtime.models]
+    agents_md: src/pulseloop/interfaces/AGENTS.md
+    required_headings: *seven
+    details: docs/architecture/layers/interfaces.md
+
+other:
+  - {id: web-test, root: web-test, role: Offline tests for the static demo}
+  - {id: contracts, root: contracts, role: L0 契约，八份 JSON Schema，没有代码, agents_md: contracts/AGENTS.md, required_headings: [职责, 可以依赖, 不许做, 关键文件, 怎么验证, 改动规则, 现状], details: docs/architecture/layers/contracts.md}
+  - {id: tests, root: tests, role: 按层镜像的测试, agents_md: tests/AGENTS.md, required_headings: [职责, marker, 不许做, 关键文件, 怎么跑, 改动规则, 现状], details: docs/architecture/layers/tests.md}
+  - {id: evals, root: evals, role: 真实 loop 的夹具与评测, agents_md: evals/AGENTS.md, required_headings: [职责, 夹具格式, 不许做, 关键文件, 怎么跑, 改动规则, 现状]}
+  - {id: skills, root: skills/create-loop, role: L7 创建层提示词的生成物，不手改}
+  - {id: tools, root: tools, agents_md: tools/AGENTS.md, required_headings: [职责, 可以依赖, 不许做, 关键文件, 怎么验证, 改动规则, 现状], role: 生成与检查脚本（gen_types、refresh_fixture_ids、check_layers）, details: docs/architecture/layers/tools.md}
+  - {id: docs, root: docs, role: 架构说明、层级登记与静态展示页}
+  - {id: agent, root: .agent, role: 命令清单 SSOT（commands.yaml）}
+
+dynamic_imports:
+  - file: src/pulseloop/runtime/nodes/base.py
+    reason: 按闭集节点 kind 分派到同层实现
+  - file: src/pulseloop/runtime/support.py
+    reason: 统一从插件 entry point 实例化运行适配器
+  - file: src/pulseloop/runtime/executors_config.py
+    reason: 从 backend entry point 读取能力与配置
+  - file: src/pulseloop/interfaces/cli.py
+    reason: catalog 只加载 runtime 插件类的静态 META，不实例化
+
+ownership_exceptions:
+  - file: src/pulseloop/services/run.py
+    rules: [events_log_owner]
+    reason: 已有运行目录的只读日志预检，不写事件日志
+  - file: src/pulseloop/services/common.py
+    rules: [events_log_owner]
+    reason: 只读检查运行目录完整性及发现日志
+  - file: src/pulseloop/services/demo.py
+    rules: [events_log_owner]
+    reason: 只读选择回放日志，写入仍经 Store
+  - file: src/pulseloop/services/detach.py
+    rules: [events_log_owner]
+    reason: 只读等待首条事件与运行器进度
+  - file: src/pulseloop/services/gc.py
+    rules: [events_log_owner]
+    reason: 只读识别事件文件并纳入保留集合，不改写事件日志
+  - file: src/pulseloop/services/resume.py
+    rules: [events_log_owner]
+    reason: 损坏目录的只读诊断字段，不写日志
+
+exceptions:
+  - file: src/pulseloop/runtime/executors_config.py
+    imports: [kernel.executors]
+    reason: load_config 用 check_config 校验本机执行者配置（纯函数）
+  - file: src/pulseloop/interfaces/mcp.py
+    imports: [kernel.types]
+    reason: design_schema 工具原样返回 types 内嵌的 design schema（只读常量）
+  - file: src/pulseloop/interfaces/tui/render.py
+    imports: [kernel.events]
+    reason: 终态一句用 finished_words，与 because、progress 同出一处（纯函数）
+  - file: src/pulseloop/interfaces/creator.py
+    imports: [kernel.executors]
+    reason: 用 label 念执行者（纯函数）
+  - file: src/pulseloop/interfaces/pools.py
+    imports: [runtime.executors_config]
+    reason: 读本机执行者配置交给 catalog（只读配置）
+  - file: src/pulseloop/interfaces/cli.py
+    imports: [runtime.support]
+    reason: _installed 读 runtime 插件的静态 META 组目录（不实例化、不跑）
+  - file: src/pulseloop/interfaces/cli.py
+    imports: [runtime.backends.dsh, runtime.supervisor]
+    reason: _dsh_configured_model 读本机 dsh 配置的模型给目录用（只读，失败退回静态清单）

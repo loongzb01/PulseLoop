@@ -1,0 +1,52 @@
+{
+  "supported": true,
+  "milestone": "M3",
+  "nodes": {
+    "agent": {
+      "min": 1
+    },
+    "check": {
+      "min": 1
+    },
+    "program": {
+      "min": 1
+    }
+  },
+  "patterns": {
+    "retry": {
+      "min": 1
+    }
+  },
+  "iteration": {
+    "max_rounds": {
+      "min": 2
+    },
+    "pause_includes": [
+      "builtin:stall 5"
+    ],
+    "exit_includes": [
+      "builtin:budget"
+    ],
+    "accept": "present",
+    "metrics": {
+      "min": 1
+    }
+  },
+  "boundary": {
+    "write_paths_include": [
+      "Proofs/"
+    ],
+    "network": false,
+    "budget": {
+      "rounds": 50,
+      "cost": 200,
+      "currency": "CNY"
+    }
+  },
+  "must": [
+    "check 用 lake build 且查 sorry/admit",
+    "agent 的 retry.max 是 3",
+    "Mathlib 在 forbid_paths",
+    "有一个 metric 是已证引理数"
+  ]
+}

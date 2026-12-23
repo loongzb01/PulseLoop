@@ -1,0 +1,17 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "proposal",
+  "nodes": {
+    "proposal": {
+      "kind": "model",
+      "params": {
+        "backend": "codex",
+        "model": "gpt-6-luna",
+        "effort": "low",
+        "prompt": "提出一项候选方案",
+        "output_schema": {"type": "object"}
+      }
+    }
+  },
+  "edges": []
+}

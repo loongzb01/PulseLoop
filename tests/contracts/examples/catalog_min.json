@@ -1,0 +1,311 @@
+{
+  "schema": "pulseloop.catalog/2",
+  "pulseloop_version": "2.0.0a0",
+  "nodes": {
+    "agent": {
+      "question": "让 AI 在目录里干活",
+      "output": "summary, changed_files, session_id",
+      "params": [
+        {
+          "name": "task",
+          "required": true,
+          "type": "string",
+          "help": "任务"
+        },
+        {
+          "name": "backend",
+          "required": false,
+          "type": "string",
+          "help": "用哪个 agent",
+          "choices": [
+            "dsh"
+          ]
+        }
+      ],
+      "example": "add agent engineer --task \"$TASK\""
+    },
+    "model": {
+      "question": "问 AI 一个问题，要结构化答案",
+      "output": "按 output_schema 校验过的 JSON 本身",
+      "params": [
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "string",
+          "help": "问题"
+        },
+        {
+          "name": "output_schema",
+          "required": true,
+          "type": "json_schema",
+          "help": "答案形状"
+        }
+      ],
+      "example": "add model classify --prompt \"这条公告属于哪类\" --output-schema '{\"type\":\"object\",\"required\":[\"category\"],\"properties\":{\"category\":{\"type\":\"string\"}}}'"
+    },
+    "program": {
+      "question": "跑一个程序",
+      "output": "程序 stdout 的 JSON 本身",
+      "params": [
+        {
+          "name": "node_file",
+          "required": false,
+          "type": "string",
+          "help": "客制化节点文件"
+        },
+        {
+          "name": "argv",
+          "required": false,
+          "type": "list",
+          "help": "命令行"
+        }
+      ],
+      "example": "add program crop --node-file scripts/crop.node.yaml"
+    },
+    "check": {
+      "question": "确定性地判断对不对",
+      "output": "status: pass/warn/fail, findings[]",
+      "params": [
+        {
+          "name": "provider",
+          "required": true,
+          "type": "string",
+          "help": "用哪个检查器",
+          "choices": [
+            "tests",
+            "script",
+            "aig"
+          ]
+        },
+        {
+          "name": "args",
+          "required": false,
+          "type": "object",
+          "help": "检查器参数"
+        }
+      ],
+      "example": "add check tests --provider tests --args command=\"pytest -q\""
+    },
+    "judge": {
+      "question": "让 AI 给判决",
+      "output": "verdict: pass/block/needs_human, reasons",
+      "params": [
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "string",
+          "help": "判什么"
+        }
+      ],
+      "example": "add judge review --prompt \"审查 diff\""
+    },
+    "gate": {
+      "question": "聚合或等人",
+      "output": "verdict: pass/fail/needs_human",
+      "params": [
+        {
+          "name": "mode",
+          "required": false,
+          "type": "string",
+          "help": "all_pass 或 human",
+          "choices": [
+            "all_pass",
+            "human"
+          ]
+        }
+      ],
+      "example": "add gate approve --mode human"
+    },
+    "notify": {
+      "question": "告诉人",
+      "output": "delivered",
+      "params": [
+        {
+          "name": "message",
+          "required": true,
+          "type": "string",
+          "help": "说什么"
+        },
+        {
+          "name": "channel",
+          "required": false,
+          "type": "string",
+          "help": "走哪个通道",
+          "choices": [
+            "stdout"
+          ]
+        }
+      ],
+      "example": "add notify done --message \"跑完了\""
+    }
+  },
+  "patterns": {
+    "then": {
+      "usage": "then A B",
+      "meaning": "顺序"
+    },
+    "branch": {
+      "usage": "branch A --pass B --fail C",
+      "meaning": "按节点类型推导条件"
+    },
+    "branch_field": {
+      "usage": "branch A --on found --equals true B --else C",
+      "meaning": "按输出字段"
+    },
+    "retry": {
+      "usage": "retry A --from B --max 2",
+      "meaning": "A 失败回到 B，最多 2 次"
+    },
+    "fanout": {
+      "usage": "fanout A --to B C D --join E",
+      "meaning": "并行，接 judge 就是 best-of-N"
+    }
+  },
+  "commands": [
+    {
+      "name": "init",
+      "usage": "init",
+      "help": "init"
+    },
+    {
+      "name": "add",
+      "usage": "add",
+      "help": "add"
+    },
+    {
+      "name": "remove",
+      "usage": "remove",
+      "help": "remove"
+    },
+    {
+      "name": "set",
+      "usage": "set",
+      "help": "set"
+    },
+    {
+      "name": "then",
+      "usage": "then",
+      "help": "then"
+    },
+    {
+      "name": "branch",
+      "usage": "branch",
+      "help": "branch"
+    },
+    {
+      "name": "retry",
+      "usage": "retry",
+      "help": "retry"
+    },
+    {
+      "name": "fanout",
+      "usage": "fanout",
+      "help": "fanout"
+    },
+    {
+      "name": "validate",
+      "usage": "validate",
+      "help": "validate"
+    },
+    {
+      "name": "explain",
+      "usage": "explain",
+      "help": "explain"
+    }
+  ],
+  "templates": [
+    {
+      "name": "coding",
+      "summary": "改代码、跑测试、审查、批准、合并",
+      "nodes": []
+    }
+  ],
+  "installed": {
+    "backends": [
+      {
+        "name": "dsh",
+        "help": "DeepSeek Harness",
+        "default_model": "deepseek-v4-flash",
+        "read_only_capable": true,
+        "models": [
+          "deepseek-v4-flash",
+          "deepseek-v4-pro"
+        ]
+      }
+    ],
+    "models": [
+      {
+        "name": "deepseek",
+        "help": "DeepSeek API",
+        "models": [
+          "deepseek-v4-flash",
+          "deepseek-v4-pro"
+        ],
+        "default_model": "deepseek-v4-flash"
+      }
+    ],
+    "providers": [
+      {
+        "name": "tests",
+        "help": "跑测试命令",
+        "args": [
+          {
+            "name": "command",
+            "required": true,
+            "type": "string",
+            "help": "测试命令"
+          }
+        ]
+      },
+      {
+        "name": "script",
+        "help": "任何输出 CheckerResult 的程序",
+        "args": [
+          {
+            "name": "node_file",
+            "required": true,
+            "type": "string",
+            "help": "节点文件"
+          }
+        ]
+      },
+      {
+        "name": "aig",
+        "help": "agent-impact-graph",
+        "args": [
+          {
+            "name": "check",
+            "required": true,
+            "type": "string",
+            "help": "scope/layer/pre_impact"
+          }
+        ]
+      }
+    ],
+    "channels": [
+      {
+        "name": "stdout",
+        "help": "打印"
+      }
+    ],
+    "programs": [
+      {
+        "node_file": "scripts/ground_coarse.node.yaml",
+        "description": "VLM 粗定位",
+        "params": [
+          {
+            "name": "instruction",
+            "required": true,
+            "type": "string",
+            "help": "找什么"
+          }
+        ],
+        "output_fields": [
+          "found",
+          "x",
+          "y"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "marsh-mimosa",
+  "agent": {
+    "name": "devin",
+    "version": "3000.17.16",
+    "model_name": "SWE-2.1 Medium"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T03:24:13.750258+00:00",
+      "source": "system",
+      "message": "<system_info>workspace</system_info>"
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-11T03:24:13.774789+00:00",
+      "source": "user",
+      "message": "write"
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-11T03:24:13.777118+00:00",
+      "source": "agent",
+      "message": "",
+      "model_name": "swe-2-1-medium",
+      "reasoning_content": "先检查工作区并写入目标文件。",
+      "tool_calls": [
+        {
+          "tool_call_id": "write:0#092ec9c0b31c45c38cb76b55a813b35d",
+          "function_name": "write",
+          "arguments": {
+            "file_path": "new.txt",
+            "content": "hi"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "write:0#092ec9c0b31c45c38cb76b55a813b35d",
+            "content": "Wrote new.txt"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18057,
+        "completion_tokens": 83
+      },
+      "extra": {
+        "generation_model": "swe-2-1-medium"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-11T03:24:16.688288+00:00",
+      "source": "agent",
+      "message": "{\"verdict\":\"pass\",\"reasons\":[\"ok\"]}",
+      "model_name": "swe-2-1-medium",
+      "reasoning_content": "确认写入完毕，输出最终回答。",
+      "tool_calls": [],
+      "metrics": {
+        "prompt_tokens": 18190,
+        "completion_tokens": 25,
+        "cached_tokens": 18016
+      },
+      "extra": {
+        "generation_model": "swe-2-1-medium"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 36247,
+    "total_completion_tokens": 108,
+    "total_cached_tokens": 18016,
+    "total_steps": 12
+  }
+}

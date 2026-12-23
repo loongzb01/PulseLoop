@@ -1,0 +1,46 @@
+name: Offline checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install from source
+        run: python -m pip install -e '.[dev]'
+      - name: Contracts and layers
+        run: |
+          python tools/gen_types.py --check
+          python tools/refresh_fixture_ids.py --check
+          python tools/check_layers.py
+      - name: Test offline behavior
+        run: |
+          python -m pytest -q -m 'not external' tests/contracts tests/kernel tests/authoring tests/tools/test_distribution.py
+          python evals/run_eval.py --model fake
+          pulseloop demo evals/fixtures/coding_loop --speed 0
+          node --test web-test/loop.test.js
+      - name: Smoke test wheel in an empty environment
+        run: |
+          python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
+          python -m venv "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check/bin/python" -m pip install "$RUNNER_TEMP"/wheels/*.whl
+          cd "$RUNNER_TEMP"
+          check/bin/pulseloop catalog
+          check/bin/pulseloop demo "$GITHUB_WORKSPACE/evals/fixtures/coding_loop" --speed 0

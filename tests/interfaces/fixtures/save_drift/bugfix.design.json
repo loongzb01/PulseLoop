@@ -1,0 +1,213 @@
+{
+  "spec": {
+    "schema": "pulseloop.design/1",
+    "goal": "修复 bughunt 发现并经人确认的一个 bug：以冻结的复现测试为验收标准找根因修复，防作弊检查与强模型评审通过后写 PR 草稿，发布到本地 pulseloop-fix 分支等人审",
+    "verify": "still_repro：复现测试在最新代码上仍失败；verify：修复后全部测试（含复现测试）通过；guard：复现测试未被改、没加 skip/xfail、测试数不减；review：强模型判定修的是根因且改动最小",
+    "vars": [
+      {
+        "name": "finding",
+        "required": true
+      },
+      {
+        "name": "repro",
+        "required": true
+      },
+      {
+        "name": "test_cmd",
+        "default": "python3 -m pytest -q -p no:cacheprovider"
+      }
+    ],
+    "steps": [
+      {
+        "id": "still_repro",
+        "kind": "check",
+        "does": "复现测试 {{vars.repro}} 在最新代码上仍然真失败",
+        "with": {
+          "provider": "script"
+        },
+        "on_fail": {
+          "means": "复现测试已通过（上游可能已修）或复现文件缺失，不用修",
+          "back_to": "still_repro",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "fix",
+        "kind": "agent",
+        "does": "读发现卡片 findings/{{vars.finding}}.md 和复现测试 {{vars.repro}}，找到根因并修复；不许改复现测试和 findings/",
+        "with": {
+          "pool": "strong-agent"
+        },
+        "write": [
+          "."
+        ],
+        "timeout": "2h",
+        "on_fail": {
+          "means": "后端出错",
+          "back_to": "fix",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "verify",
+        "kind": "check",
+        "does": "{{vars.test_cmd}}",
+        "with": {
+          "provider": "tests"
+        },
+        "on_fail": {
+          "means": "复现测试仍失败或原有测试被弄坏，带着失败输出重修",
+          "back_to": "fix",
+          "max": 3,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "guard",
+        "kind": "check",
+        "does": "防作弊：复现测试与 findings/ 相对 HEAD 未改、新增行没有 skip/xfail/注释掉的 assert、测试函数数不减少",
+        "with": {
+          "provider": "script"
+        },
+        "on_fail": {
+          "means": "发现作弊痕迹，不是能力问题，不给重试",
+          "back_to": "guard",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "review",
+        "kind": "judge",
+        "does": "只读评审修复：修的是根因还是症状、改动是否最小且符合项目风格、改了已有测试的话理由是否成立、是否满足 CONTRIBUTING；pass=可以提交；block=写清问题；无法判断也判 block，不要输出 needs_human",
+        "with": {
+          "pool": "strong-judge"
+        },
+        "on_fail": {
+          "means": "评审不通过",
+          "back_to": "fix",
+          "max": 2,
+          "exhausted": "failure",
+          "when": {
+            "field": "verdict",
+            "equals": "block"
+          }
+        }
+      },
+      {
+        "id": "pr_draft",
+        "kind": "agent",
+        "does": "写 PR 草稿 findings/pr/{{vars.finding}}-pr.md：标题、关联的发现、根因、改了什么、怎么测的；只写 findings/pr/",
+        "with": {
+          "pool": "cheap-agent"
+        },
+        "write": [
+          "findings/pr/"
+        ],
+        "timeout": "30m",
+        "on_fail": {
+          "means": "后端出错",
+          "back_to": "pr_draft",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      }
+    ],
+    "stop": {
+      "rounds": 1
+    },
+    "boundary": {
+      "write": [
+        ".",
+        "findings/pr/"
+      ],
+      "network": false,
+      "human_before": [],
+      "forbid_paths": [
+        "tests/pulseloop_repro/",
+        "findings/",
+        ".github/"
+      ]
+    },
+    "approve_before_publish": false,
+    "publish": {
+      "to": "pulseloop-fix",
+      "fast_forward_only": true
+    }
+  },
+  "notes": [
+    {
+      "at": "publish.to",
+      "text": "发布目标只能写死分支名，所以用固定的工作分支 pulseloop-fix：loop 外的准备脚本每次从上游 main 重建它并带上发现卡片与复现测试，跑完后改名为 fix/<编号>（脚本待写）"
+    },
+    {
+      "at": "boundary",
+      "text": "\"\" 代表整个工作区；复现测试与 findings/ 在 forbid_paths 里硬回滚；findings/pr/ 前缀更长，单独放行给 pr_draft"
+    },
+    {
+      "at": "verify",
+      "text": "重试时引擎自动把测试失败输出和评审理由交给重跑的 fix"
+    },
+    {
+      "at": "guard",
+      "text": "用 ~/.pulseloop/loops/programs/guard.node.yaml；作弊不给重试，整轮放弃"
+    },
+    {
+      "at": "with.pool",
+      "text": "fix 用 strong-agent（Command Code high → Go high → Zen 免费 high），review 用 strong-judge，pr_draft 用 cheap-agent；测试期全是 DeepSeek V4.1 Flash"
+    },
+    {
+      "at": "stop.rounds",
+      "text": "每次运行只修一个发现"
+    }
+  ],
+  "holes": [
+    {
+      "node": "still_repro",
+      "path": "params.args",
+      "value": {
+        "node_file": "programs/expect_fail.node.yaml",
+        "args": {
+          "repro": "{{vars.repro}}",
+          "suite": null
+        }
+      }
+    },
+    {
+      "node": "fix",
+      "path": "params.task",
+      "value": "修复编号 {{vars.finding}} 的 bug。\n先读发现卡片 findings/{{vars.finding}}.md（位置、现象、预期与实际、judge 的理由），再读复现测试 {{vars.repro}}。\n要求：\n- 找到根因再改，不要只针对这个测试打补丁（例如不要特判测试里的输入）。\n- 改动尽量小，保持项目原有风格；不要顺手重构、格式化或改无关代码。\n- 不许修改复现测试、tests/pulseloop_repro/ 和 findings/ 目录（改了会被直接回滚）；不许加 skip、xfail，不许删除或注释掉任何测试。\n- 如果确实需要改已有测试（例如它断言的正是这个 bug 的错误行为），只改必要的断言，并在总结里逐条说明理由。\n- 改完运行 {{vars.test_cmd}}，确认复现测试和原有测试全部通过。\n- 如果收到上一次的失败输出或评审意见，针对它修改。\n最后在总结里写：根因是什么（一两句）、改了哪些文件、每处为什么这样改、测试结果。"
+    },
+    {
+      "node": "verify",
+      "path": "params.args",
+      "value": {
+        "command": "{{vars.test_cmd}}"
+      }
+    },
+    {
+      "node": "guard",
+      "path": "params.args",
+      "value": {
+        "node_file": "programs/guard.node.yaml",
+        "args": {
+          "repro": "{{vars.repro}}"
+        }
+      }
+    },
+    {
+      "node": "review",
+      "path": "params.prompt",
+      "value": "只读评审一个 bug 修复是否可以提交给上游项目。不要修改任何文件。\n发现卡片：findings/{{vars.finding}}.md\n复现测试：{{vars.repro}}（已确认修复前失败、修复后通过，全部测试通过，防作弊检查通过）\n修复说明：{{inputs.fix.summary}}\n改动的文件：{{inputs.fix.changed_files}}\n请逐个阅读改动的文件，对照发现卡片判断：\n1. 修的是根因还是症状（例如只特判了测试输入、吞掉异常、放宽断言都算症状）；\n2. 改动是否最小，有没有无关的重构、格式化或行为变化；\n3. 风格是否和项目周围代码一致；\n4. 如果改了已有测试，理由是否成立（已有测试断言的正是错误行为才成立）；\n5. 仓库里有 CONTRIBUTING 文件的话，是否满足其中要求（如 changelog、类型标注、文档）。\n判定：pass = 五条都没有问题，可以提交；block = 任一条有问题，reasons 写清是哪一条、在哪个文件哪一处、建议怎么改。\n无法判断也判 block，并写清缺什么。不要输出 needs_human。"
+    },
+    {
+      "node": "pr_draft",
+      "path": "params.task",
+      "value": "为编号 {{vars.finding}} 的修复写一份 PR 草稿，只写 findings/pr/{{vars.finding}}-pr.md 这一个文件。\n材料：\n- 发现卡片 findings/{{vars.finding}}.md（可读）\n- 修复说明：{{inputs.fix.summary}}\n- 改动的文件：{{inputs.fix.changed_files}}\n- 评审意见：{{inputs.review.reasons}}\n草稿包含：\n1. 标题（一行，说清修了什么）\n2. 关联：对应的 issue（如果已提交，留 \"Fixes #<待填>\"）\n3. 问题：现象、预期与实际（一两句）\n4. 根因\n5. 改动：逐个文件说明改了什么、为什么\n6. 测试：新增的复现测试路径、运行命令与结果\n7. 末尾注明\"此修复由工具辅助完成，提交者已逐行复核\"\n语气客观、简洁，不夸大。不要修改任何其它文件。"
+    }
+  ],
+  "loop_digest": "sha256:cd0131eede1aa6faafb6248617bcaa82700924ca6786c0ff1caae83dd4725d1f",
+  "readback": true
+}

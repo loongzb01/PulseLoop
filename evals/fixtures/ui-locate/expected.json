@@ -1,0 +1,39 @@
+{
+  "supported": true,
+  "milestone": "M1",
+  "nodes": {
+    "program": {
+      "min": 5
+    },
+    "agent": {
+      "max": 0
+    },
+    "gate": {
+      "max": 0
+    }
+  },
+  "patterns": {
+    "branch_field": {
+      "min": 1
+    },
+    "retry": {
+      "min": 1
+    }
+  },
+  "iteration": {
+    "max_rounds": 1
+  },
+  "boundary": {
+    "network": true
+  },
+  "vars": {
+    "min": 1
+  },
+  "must": [
+    "branch_field 用 found 字段",
+    "精定位那一步的 retry 带 when found=false，from 是裁剪那一步",
+    "粗定位 miss 时 not_found 真正执行且成功返回 found=false",
+    "没有任何人工门禁",
+    "精定位重试耗尽后 not_found 真正执行且成功返回 found=false，不输出成功坐标"
+  ]
+}

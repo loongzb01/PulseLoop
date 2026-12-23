@@ -1,0 +1,43 @@
+{
+  "supported": true,
+  "milestone": "M2",
+  "nodes": {
+    "program": {
+      "min": 2
+    },
+    "model": {
+      "min": 7
+    },
+    "check": {
+      "min": 5
+    },
+    "gate": {
+      "min": 1
+    },
+    "notify": {
+      "min": 1
+    }
+  },
+  "patterns": {
+    "fanout": {
+      "min": 2
+    },
+    "branch": {
+      "min": 1
+    }
+  },
+  "iteration": {
+    "max_rounds": 1
+  },
+  "boundary": {
+    "network": true,
+    "commands_forbid_include": []
+  },
+  "must": [
+    "四个分析 model 并行",
+    "五个 check 汇入一个 all_pass gate",
+    "gate pass 才 notify",
+    "gate fail 走到人看得见的终点",
+    "model 节点都有 output_schema"
+  ]
+}

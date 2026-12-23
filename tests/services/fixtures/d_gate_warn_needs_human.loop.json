@@ -1,0 +1,33 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "d_gate_warn_needs_human",
+ "nodes": {
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   }
+  },
+  "g": {
+   "kind": "gate",
+   "params": {
+    "mode": "all_pass",
+    "on_warn": "needs_human"
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "chk",
+   "to": "g"
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

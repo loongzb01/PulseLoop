@@ -1,0 +1,32 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "d_gate_warn_default",
+ "nodes": {
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   }
+  },
+  "g": {
+   "kind": "gate",
+   "params": {
+    "mode": "all_pass"
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "chk",
+   "to": "g"
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

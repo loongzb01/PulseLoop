@@ -1,0 +1,1123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/catalog.schema.json",
+  "title": "Catalog",
+  "description": "给模型看的目录，由 authoring/catalog.py 生成，不手写。创建层只看这个，不看 schema 不看源码。按阶段分设计、填空、命令三段，每段渲染成文本后各不超过 2000 token。$defs/response 是每条 authoring 命令的返回形状。",
+  "type": "object",
+  "required": [
+    "schema",
+    "pulseloop_version",
+    "nodes",
+    "patterns",
+    "commands",
+    "templates",
+    "installed"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.catalog/2"
+    },
+    "pulseloop_version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nodes": {
+      "type": "object",
+      "required": [
+        "agent",
+        "model",
+        "program",
+        "check",
+        "judge",
+        "gate",
+        "notify"
+      ],
+      "additionalProperties": false,
+      "description": "按 kind 索引，7 种各恰好一条",
+      "properties": {
+        "agent": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "model": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "program": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "description": "program 只有 node_file 或 argv 两种，没有内置命令；发布用顶层 publish"
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "check": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "judge": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "gate": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        },
+        "notify": {
+          "type": "object",
+          "required": [
+            "question",
+            "output",
+            "params",
+            "example"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "type": "string"
+            },
+            "output": {
+              "type": "string"
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "required",
+                  "type",
+                  "help"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "help": {
+                    "type": "string"
+                  },
+                  "default": {},
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "example": {
+              "type": "string",
+              "description": "一条完整的 add 命令"
+            }
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "object",
+      "required": [
+        "then",
+        "branch",
+        "branch_field",
+        "retry",
+        "fanout"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "then": {
+          "type": "object",
+          "required": [
+            "usage",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "usage": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            }
+          }
+        },
+        "branch": {
+          "type": "object",
+          "required": [
+            "usage",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "usage": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            }
+          }
+        },
+        "branch_field": {
+          "type": "object",
+          "required": [
+            "usage",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "usage": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            }
+          }
+        },
+        "retry": {
+          "type": "object",
+          "required": [
+            "usage",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "usage": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            }
+          }
+        },
+        "fanout": {
+          "type": "object",
+          "required": [
+            "usage",
+            "meaning"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "usage": {
+              "type": "string"
+            },
+            "meaning": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "usage",
+          "help"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "usage": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "从 .agent/commands.yaml 生成。至少含 init、add、remove、set、then、branch、retry、fanout、validate、explain",
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "init"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "add"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "remove"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "set"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "then"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "branch"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "retry"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "fanout"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "validate"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "properties": {
+              "name": {
+                "const": "explain"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "模板里已有的节点 id，让模型知道从哪接"
+          }
+        }
+      }
+    },
+    "installed": {
+      "type": "object",
+      "required": [
+        "backends",
+        "models",
+        "providers",
+        "channels",
+        "programs"
+      ],
+      "additionalProperties": false,
+      "description": "本机已注册的 entry point 和当前目录里的客制化程序，模型只能从这里选",
+      "properties": {
+        "backends": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "help",
+              "default_model",
+              "read_only_capable"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "help": {
+                "type": "string"
+              },
+              "default_model": {
+                "type": "string"
+              },
+              "read_only_capable": {
+                "type": "boolean",
+                "description": "能否以只读模式跑，judge 用"
+              },
+              "no_tools_capable": {
+                "type": "boolean",
+                "description": "明确为 true 才可用作订阅 CLI model，缺省视为未声明"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "help",
+              "models",
+              "default_model"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "help": {
+                "type": "string"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "default_model": {
+                "type": "string"
+              },
+              "efforts": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ]
+                },
+                "description": "这个 provider 接受的 with.effort 档；不写就是不支持强度"
+              },
+              "web_search": {
+                "type": "boolean",
+                "description": "明确为 true 才可在 model 步骤写 with.web_search"
+              }
+            }
+          }
+        },
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "help",
+              "args"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "help": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "required",
+                    "type",
+                    "help"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "help": {
+                      "type": "string"
+                    },
+                    "default": {},
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "help"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "help": {
+                "type": "string"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "required",
+                    "type",
+                    "help"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "help": {
+                      "type": "string"
+                    },
+                    "default": {},
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "programs": {
+          "type": "array",
+          "description": "当前目录下扫到的 .node.yaml",
+          "items": {
+            "type": "object",
+            "required": [
+              "node_file",
+              "description",
+              "params",
+              "output_fields"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "node_file": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "params": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "required",
+                    "type",
+                    "help"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "help": {
+                      "type": "string"
+                    },
+                    "default": {},
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "output_fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "output_schema 顶层字段名，条件边能用"
+              },
+              "params_schema": {
+                "$ref": "https://json-schema.org/draft/2020-12/schema",
+                "description": "完整程序参数契约，供纯函数设计编译器生成 holes；扫描时保留，文本 catalog 不展开"
+              }
+            }
+          }
+        }
+      }
+    },
+    "executors": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "description": "本机执行者配置的读取结果，由调用方（interfaces）读好传进来；编译把设计稿 with.pool 按这里的 pools 展开。没有这个键等于没有读配置。authoring 不读文件、不碰 runtime",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "配置文件路径，只用来在错误里提示用户去哪里改"
+        },
+        "pools": {
+          "type": "object",
+          "description": "池名 → 有序候选；没有配置文件时没有这个键",
+          "propertyNames": {
+            "$ref": "executors.schema.json#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "executors.schema.json#/$defs/executor"
+            }
+          }
+        },
+        "error": {
+          "type": "string",
+          "description": "配置文件存在但不能用时的原因（含逐条问题）；此时 pools 缺失，用到池的设计稿报 EXECUTORS_CONFIG"
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "response": {
+      "title": "CommandResponse",
+      "description": "每条 authoring 命令的返回。ok 表示这条命令本身成功，summary.valid 表示整个 loop 此刻能否通过 validate，两者独立。ok=true 则 errors 为空；ok=false 则 errors 非空且 result 为 null。错误必须说在哪、怎么改。next 列出此刻合法的下一步。summary 只在命令作用于某个 loop 时给；与 loop 无关的命令（CLI 的 gc、executors）不带",
+      "type": "object",
+      "required": [
+        "ok",
+        "result",
+        "errors",
+        "next"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "result": {},
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "at",
+              "fix"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "稳定的短标识，如 UNKNOWN_NODE、MISSING_GATE、CYCLE"
+              },
+              "message": {
+                "type": "string",
+                "description": "一句人话说错在哪"
+              },
+              "at": {
+                "type": "string",
+                "description": "loop 定义里的位置，JSON pointer 风格，如 /edges/1/to"
+              },
+              "fix": {
+                "type": "string",
+                "description": "怎么改：只放能直接执行的命令（多步用'，再 '连接），不放解释；没有可执行命令时为空串"
+              },
+              "hint": {
+                "type": "string",
+                "description": "给人或模型看的解释，不是命令"
+              }
+            }
+          }
+        },
+        "next": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "command"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "description": "每步后的全量校验摘要",
+          "additionalProperties": false,
+          "properties": {
+            "nodes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "edges": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "valid": {
+              "type": "boolean"
+            },
+            "unreachable": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "nodes",
+            "edges",
+            "valid"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "ok": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ok": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "minItems": 1
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

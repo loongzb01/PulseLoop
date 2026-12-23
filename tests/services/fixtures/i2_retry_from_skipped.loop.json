@@ -1,0 +1,60 @@
+{
+ "schema": "pulseloop.loop/2",
+ "name": "i2_retry_from_skipped",
+ "nodes": {
+  "p1": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ],
+    "output_schema": {
+     "type": "object",
+     "properties": {
+      "go": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "p2": {
+   "kind": "program",
+   "timeout_seconds": 60,
+   "params": {
+    "argv": [
+     "true"
+    ]
+   }
+  },
+  "chk": {
+   "kind": "check",
+   "params": {
+    "provider": "script",
+    "args": {
+     "argv": [
+      "true"
+     ]
+    }
+   }
+  }
+ },
+ "edges": [
+  {
+   "from": "p1",
+   "to": "chk",
+   "when": {
+    "field": "go",
+    "equals": true
+   }
+  },
+  {
+   "from": "p2",
+   "to": "chk"
+  }
+ ],
+ "iteration": {
+  "max_rounds": 1
+ }
+}

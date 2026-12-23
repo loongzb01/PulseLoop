@@ -1,0 +1,497 @@
+# 命令清单 SSOT。authoring/catalog.py 用 yaml.safe_load 读。
+# 每条：name、group、usage、args[]{name, required, help, type?}、returns。type 可选（string/int/bool/list），MCP 参数 schema 按它定类型。
+# returns 只写成功时 result 的形状：响应外壳一律是 catalog.schema $defs/response {ok, result, errors, next, summary}，不在这里重复；
+#   顶层键写在第一对 {} 里，键后带 ? 是可选（只在某些情况下出现），冒号后是说明；tests/interfaces 逐条命令核对实际键是它的子集。
+# group=authoring 的进 catalog，作用在 --loop <path>（默认 ./loop.json）；group=run 的不进 catalog，给 cli 与 MCP 运行入口。
+# 解析只有一套：interfaces/commands.py 的 parse（值的写法见它的文档串），cli 与创建层共用。
+# 文档与 doctor 的 fix 里的命令写法必须与这里一致。
+commands:
+- name: init
+  group: authoring
+  usage: init 名字 [--template 模板]
+  help: 空loop/模板
+  args:
+  - name: name
+    required: true
+    help: loop 名，小写字母开头
+  - name: --template
+    required: false
+    help: 起步模板 coding/analysis/pipeline/blank
+  returns: '{schema, name, nodes, edges, title?, description?, template?, vars?, iteration?, publish?, boundary?}：新 loop 定义本身（loop.schema.json）'
+- name: add
+  group: authoring
+  usage: add 种类 id [--参数 值]...
+  help: 加节点
+  args:
+  - name: kind
+    required: true
+    help: 节点种类 agent/model/program/check/judge/gate/notify
+  - name: id
+    required: true
+    help: 节点 id，小写字母开头，不能是保留名 vars/boundary/iteration
+  - name: --参数
+    required: false
+    help: 该种类的参数（见 catalog.nodes）
+  returns: '{node: id}'
+- name: remove
+  group: authoring
+  usage: remove id [to]
+  help: 删节点含边；to仅删id→to
+  args:
+  - name: id
+    required: true
+    help: 节点 id
+  - name: to
+    required: false
+    help: 给定时只删 id→to 的边
+  returns: '{removed: id 或 id→to}'
+- name: set
+  group: authoring
+  usage: set 目标.路径 值
+  help: 改节点/vars/boundary/iteration，null删除
+  args:
+  - name: 目标
+    required: true
+    help: 节点 id，或 vars / boundary / iteration
+  - name: 路径
+    required: true
+    help: 点分路径，如 params.task、ends
+  - name: 值
+    required: true
+    help: JSON 值；null 表示删除
+  returns: '{path: 目标.路径, value: 值}'
+- name: var
+  group: authoring
+  usage: var 名字 [选项]
+  help: 声明变量
+  args:
+  - name: name
+    required: true
+    help: 变量名，小写字母开头
+  - name: --description
+    required: false
+    help: 一句话说明
+  - name: --required
+    required: false
+    help: run 时必须给值
+  - name: --default
+    required: false
+    help: 默认值
+  returns: '{var: name}'
+- name: boundary
+  group: authoring
+  usage: boundary [选项...]
+  help: 设边界，选项含义见目录的边界段
+  args:
+  - name: --write-paths
+    required: false
+    help: 允许写的路径前缀，相对 workspace
+  - name: --forbid-paths
+    required: false
+    help: 硬禁区，写了直接回滚
+  - name: --allow
+    required: false
+    help: program 的 argv[0] 白名单
+  - name: --forbid
+    required: false
+    help: argv 含有这些就拒绝
+  - name: --network
+    required: false
+    help: 节点子进程能否联网
+  - name: --budget-cost
+    required: false
+    help: 预算金额
+  - name: --currency
+    required: false
+    help: 币种 ISO 4217，默认 USD
+  - name: --budget-minutes
+    required: false
+    help: 预算分钟数
+  - name: --budget-rounds
+    required: false
+    help: 预算轮数
+  - name: --budget-tokens
+    required: false
+    help: 预算 token 数
+  - name: --human-required-before
+    required: false
+    help: 这些节点跑之前路径上必须有 human gate
+  - name: --on-violation
+    required: false
+    help: 越界怎么办 ask/revert
+  returns: '{boundary: [改了的字段]}'
+- name: iterate
+  group: authoring
+  usage: iterate [选项...]
+  help: 设迭代，选项与规则写法见目录的迭代段
+  args:
+  - name: --max-rounds
+    required: false
+    help: 最多几轮，默认 1
+  - name: --metric
+    required: false
+    help: 定义指标 名=节点.字段，可多次
+  - name: --accept
+    required: false
+    help: 接纳规则，可多次（全部成立才接纳）
+  - name: --exit
+    required: false
+    help: 退出规则，可多次（任一满足即停）
+  - name: --pause
+    required: false
+    help: 暂停规则，可多次（任一满足即暂停等人）
+  - name: --select
+    required: false
+    help: 下一轮选谁 best/all/ask
+  - name: --review-every
+    required: false
+    help: 每 n 轮暂停给人看一次
+  - name: --prune-stall
+    required: false
+    help: 支线连续 n 轮无进展就剪掉
+  - name: --restart-from
+    required: false
+    help: restart 的起点 best/seed
+  - name: --reentry-precondition
+    required: false
+    help: pause 后重新进入的前置 check 节点
+  returns: '{iteration: [改了的字段]}'
+- name: then
+  group: authoring
+  usage: then a b
+  help: 顺序（一条无条件边）
+  args:
+  - name: a
+    required: true
+    help: 上游节点
+  - name: b
+    required: true
+    help: 下游节点
+  returns: '{edge: a → b}'
+- name: branch
+  group: authoring
+  usage: branch a --pass b [--fail c]；--on 字段 --equals 值 b [--else c]
+  help: 分流，按种类推导或按字段（见模式段）
+  args:
+  - name: a
+    required: true
+    help: 分流的起点节点
+  - name: --pass
+    required: false
+    help: 通过时去的节点
+  - name: --fail
+    required: false
+    help: 不通过时去的节点
+  - name: --on
+    required: false
+    help: 字段分支 读 a 输出的哪个字段
+  - name: --equals
+    required: false
+    help: 字段等于这个值时走
+  - name: --else
+    required: false
+    help: 其余情况去的节点
+  returns: '{branch: a}'
+- name: retry
+  group: authoring
+  usage: retry a --from b --max n [--when 字段=值] [--mode redo|continue]
+  help: a 失败回 b 重跑（见模式段）
+  args:
+  - name: a
+    required: true
+    help: 失败要重跑的节点
+  - name: --from
+    required: true
+    help: 回到哪个节点重跑
+  - name: --max
+    required: true
+    help: 最多重试几次
+  - name: --when
+    required: false
+    help: 额外的失败条件，如 found=false
+  - name: --mode
+    required: false
+    help: 重试方式：redo（缺省）撤回改动开新会话重做；continue 不撤回，在 b 原来的会话里只发最近一次否决意见接着改，b 须是 agent
+  returns: '{retry: a}：a 的节点 id；写下的 retry 含 from、max，给了 --when 才有 when，--mode continue 才有 mode（redo 是缺省，不落字段）'
+- name: fanout
+  group: authoring
+  usage: fanout a --to b c... --join j
+  help: 并行再汇合（见模式段）
+  args:
+  - name: a
+    required: true
+    help: 扇出起点
+  - name: --to
+    required: true
+    help: 并行节点，多个
+  - name: --join
+    required: true
+    help: 汇合节点
+  returns: '{fanout: a, join: j}'
+- name: publish
+  group: authoring
+  usage: publish --to 分支 [--no-ff-only] [--no-human]；publish --off
+  help: 设/删发布目标分支（发布不是节点，见目录说明）
+  args:
+  - name: --to
+    required: false
+    help: 目标分支名；新建时必填
+  - name: --no-ff-only
+    required: false
+    help: 允许非快进发布（默认只许快进）
+  - name: --no-human
+    required: false
+    help: 不要求成功路径过 human gate（默认要求）
+  - name: --off
+    required: false
+    help: 删除 publish 设置
+  returns: '{publish: [改了的字段] 或 off}'
+- name: validate
+  group: authoring
+  usage: validate
+  help: 全量校验
+  args: []
+  returns: '{valid: true}；不合法时 ok=false、result 为 null，问题在响应外壳的 errors[{code, message, at, fix, hint?}]'
+- name: explain
+  group: authoring
+  usage: explain [id] [--verbose]
+  help: 解释loop/节点
+  args:
+  - name: id
+    required: false
+    help: 节点 id；不填解释整个 loop
+  - name: --verbose
+    required: false
+    help: 附编译后的边、条件、retry 原文
+  returns: '{title, description, nodes: [{num, node, text}], boundary: [文字], budget: [文字], iteration: [文字], publish: [文字], lines: [文字], edges?, retry?}：对象，人话在 lines（给了节点 id 只含该节点的行）；--verbose 才有 edges、retry'
+- name: catalog
+  group: authoring
+  usage: catalog [--dir 目录]
+  help: 目录
+  args:
+  - name: --dir
+    required: false
+    help: 扫 .node.yaml 的目录，默认当前目录
+  returns: '{schema, pulseloop_version, generated_at, nodes, patterns, templates, commands, installed, executors, skipped?}：catalog.schema.json 的对象'
+# ---- group=run：运行、恢复、查看、回放。不进 catalog ----
+- name: create
+  group: run
+  usage: create [描述] [--loop 输出路径] [--dir 程序目录] [--model 模型] [--auto] [--force] [--transcript 路径]
+  help: 用自然语言搭 loop，三段：先把设计稿谈清（缺项不许搭），再搭建，再 explain 回读确认后落盘；交互模式逐段确认并回答提问，--auto 或 stdin 非 tty 全自动（模型自填并标 assumed）。描述缺省时 stdin 是 tty 就提示输入，否则读整个 stdin
+  args:
+  - name: description
+    required: false
+    help: 一段自然语言描述；缺省从 stdin 读
+  - name: --loop
+    required: false
+    help: loop 输出路径，默认 ./loop.json；已存在要 --force 才覆盖
+  - name: --dir
+    required: false
+    help: 扫 .node.yaml 的程序目录，默认当前目录
+  - name: --model
+    required: false
+    help: 模型 id，默认 deepseek-v4-flash
+  - name: --auto
+    required: false
+    help: 不提问不确认，缺的信息取合理默认
+  - name: --force
+    required: false
+    help: 覆盖已存在的 --loop 文件
+  - name: --transcript
+    required: false
+    help: 把创建对话写成 jsonl
+  returns: '{loop_path, design_path, loop, spec, explain, turns, usage}'
+- name: recompile
+  group: run
+  usage: recompile --loop 路径或名字
+  help: 已保存的 loop 用当前编译器重编：读旁文件 <loop>.design.json 的设计稿与填写，编译、套填写、validate、verify 全过才重写 loop 与旁文件（更新 loop_digest），不过就报错、两份文件都不动
+  args:
+  - name: --loop
+    required: true
+    help: 已保存的 loop 文件，旁文件 <完整文件名>.design.json 在同目录；不含 / 且不以 .json 结尾就是注册表里的名字（见 loops）
+  returns: '{loop_path, design_path, changed, loop_digest}'
+- name: loops
+  group: run
+  usage: loops
+  help: 列出本机注册表里的 loop：名字（文件名去掉 .json）、目标、路径、有没有设计记录。扫 ./loops、./loop.json、PULSELOOP_LOOPS（冒号分隔）、~/.pulseloop/loops，同名时前面的优先，被遮住的标 shadowed_by
+  args: []
+  returns: '{loops: [{name, goal, path, design, shadowed_by, vars}], skipped, design_problems, roots}'
+- name: run
+  group: run
+  usage: run --loop 路径或名字 --repo 仓库 [--var k=v]... [--max-parallel n] [--run-root 目录] [--run-id id] [--wait | --detach]
+  help: 跑一个 loop，跑到第一个暂停或结束才返回；暂停时返回 run_dir、选项和 lines（给人看的进度），把 lines 与问题原样转述给人，拿到人的答案再用 resume 接着跑，不得替人回答审批
+  args:
+  - name: --loop
+    required: true
+    help: loop 定义文件；不含 / 且不以 .json 结尾就是注册表里的名字（见 loops）
+  - name: --repo
+    required: true
+    help: git 仓库
+  - name: --var
+    required: false
+    help: 运行时变量 k=v，可多次
+  - name: --max-parallel
+    required: false
+    help: 读树与不碰树节点的并发
+  - name: --run-root
+    required: false
+    help: Store root（不加 runs），默认 <仓库>/.pulseloop；实际目录 root/runs/loop/run_id
+  - name: --run-id
+    required: false
+    help: 运行 id，默认按时间生成
+  - name: --wait
+    required: false
+    help: 等到停点（暂停或结束）返回并带 lines 与 seq。CLI 里是开关：lines 打到 stderr；MCP 里是最多等的秒数，默认 600，到点没停返回 status=running 与 seq，再用 wait 接着等
+  - name: --detach
+    required: false
+    help: 仅 CLI 的开关：把运行起成独立进程（日志与 runner.log 在 run_dir），初始化完立即返回 run_dir，关掉终端也照跑；之后用 inspect 看、resume 回答。MCP 的 run 总是这样跑
+  returns: '{status, run_dir, stop_reason?, reason?, pause?, warning?, lines?, seq?, pid?, log?}：前台总有 stop_reason、reason、pause（没暂停为 null），--wait 另有 lines、seq；--detach 只有 status、run_dir、pid、log、seq 与 lines?，运行器内部异常时另有 warning、pause；warning 只在有提醒时出现'
+- name: resume
+  group: run
+  usage: resume 运行目录 [--action 动作] [--note 话] [--select b,c] [--by 名字] [--restart-from x] [--pause-seq n] [--wait | --detach]；运行目录也可写成 --run-dir 运行目录
+  help: 从运行目录接着跑到下一个暂停或结束；带 --action 时回答当前暂停，答案必须来自人，不得替人回答审批。仓库已记在运行目录里，不收 --repo
+  args:
+  - name: run_dir
+    required: true
+    help: 运行目录；CLI 里也可写成 --run-dir 运行目录
+  - name: --run-dir
+    required: false
+    help: 仅 CLI：运行目录的选项写法，与位置参数二选一；两处都给且不是同一个目录报 BAD_ARGS
+  - name: --action
+    required: false
+    help: approve/reject/allow/revert_files/reject_round/continue/restart/select/stop/note
+  - name: --note
+    required: false
+    help: 留言；只给 --note 不给 --action 时就是 note。留言不解除暂停；对中断且没有暂停的运行，留言写进日志后运行器会接着跑（被中断的节点重跑）
+  - name: --select
+    required: false
+    help: 选的支线，逗号分隔
+  - name: --by
+    required: false
+    help: 谁回答的，默认 $USER
+  - name: --restart-from
+    required: false
+    help: restart 的起点 best/seed
+  - name: --pause-seq
+    required: false
+    help: 当前暂停的 seq；过期回答拒绝
+  - name: --wait
+    required: false
+    help: 等到停点（暂停或结束）返回并带 lines 与 seq。CLI 里是开关：lines 打到 stderr；MCP 里是最多等的秒数，默认 600，到点没停返回 status=running 与 seq，再用 wait 接着等
+  - name: --detach
+    required: false
+    help: 仅 CLI 的开关：回答先写进日志，再把接着跑起成独立进程（输出在 run_dir/runner.log），出第一条新事件就返回 run_dir，关掉终端也照跑；之后用 inspect 看、resume 回答。MCP 的 resume 总是这样跑
+  returns: '{status, run_dir, stop_reason?, reason?, pause?, warning?, lines?, seq?, pid?, log?}：同 run（--wait 的 lines 只含这次之后的事件）'
+- name: inspect
+  group: run
+  usage: inspect 运行目录
+  help: 读运行目录：节点、暂停、支线、每轮、用量与预算占比，不执行；lines 是同一份日志算出的给人看的进度
+  args:
+  - name: run_dir
+    required: true
+    help: 运行目录
+  returns: '{status, run_dir, stop_reason, reason, pause, summary, lines, seq, warning?}：warning 只在日志末尾有半行等提醒时出现'
+- name: simulate
+  group: run
+  usage: simulate --loop 路径或名字
+  help: 不调模型不跑程序，走一遍结构：路径、暂停点、到不了的节点
+  args:
+  - name: --loop
+    required: true
+    help: loop 定义文件；不含 / 且不以 .json 结尾就是注册表里的名字（见 loops）
+  returns: '{status, reason, stop_reason, path, pauses, never_reached, rounds, events, problems, truncated, metrics}：events 是模拟写出的事件数；没截断时 truncated 为 null'
+- name: demo
+  group: run
+  usage: demo events.jsonl或运行目录 [--speed x]
+  help: 回放录好的事件日志，不需要 key；每条事件的 because 打到 stderr
+  args:
+  - name: source
+    required: true
+    help: events.jsonl 或运行目录
+  - name: --speed
+    required: false
+    help: 加速倍数，默认 20；0 表示不等
+  returns: '{status, events, run_dir}'
+- name: tui
+  group: run
+  usage: tui；tui design --loop 路径；tui run --loop 路径 --repo 仓库 [--var k=v]... [--run-root 目录]；tui demo 来源 [--speed x]
+  help: 打开终端界面（设计态 / 运行态 / 回放）；不带子命令是试验入口（/ 选本机 loop、填变量、空行起跑，repo 为当前目录，不收参数），退出后 stdout 仍输出一个 JSON
+  args:
+  - name: mode
+    required: false
+    help: design / run / demo；缺省为试验入口（扫 ./loops、./loop.json、PULSELOOP_LOOPS、~/.pulseloop/loops，同 loops 命令），给了 --loop 等参数报 BAD_ARGS
+  - name: source
+    required: false
+    help: demo 的 events.jsonl 或运行目录
+  - name: --loop
+    required: false
+    help: design、run 要的 loop 定义文件；不含 / 且不以 .json 结尾就是注册表里的名字（见 loops）
+  - name: --repo
+    required: false
+    help: run 要的 git 仓库
+  - name: --var
+    required: false
+    help: run 的运行时变量 k=v，可多次
+  - name: --run-root
+    required: false
+    help: run 的 Store root（不加 runs），默认 <仓库>/.pulseloop
+  - name: --speed
+    required: false
+    help: demo 的加速倍数，默认 20
+  returns: '{mode, argv, exit_code}'
+
+- name: mcp
+  group: run
+  usage: mcp [--print-config codex|claude|cursor] [--print-prompt codex]
+  help: 启动 stdio MCP 服务，用自己的 harness 设计、编译、填空、回读；或打印可直接保存的配置/提示词
+  args:
+  - name: --print-config
+    required: false
+    help: 打印 codex TOML 或 claude/cursor JSON 配置片段
+  - name: --print-prompt
+    required: false
+    help: 打印 codex 的 pulseloop-create.md 提示词文件内容
+  returns: stdio MCP 协议；打印模式输出原始配置/提示词
+
+- name: gc
+  group: run
+  usage: gc --repo 仓库 [--run-root 目录] [--days 30] [--keep 5] [--apply]
+  help: 人工清理，默认只列清单，--apply 才删除。保留日志/定义/来源与活运行、暂停运行；清理过期节点产物、结束运行的 worktree、已进入目标的 pl/ 分支和无引用的过期会话目录，非祖先分支给人工处理命令。仅 CLI，不暴露给 MCP
+  args:
+  - name: --repo
+    required: true
+    help: git 仓库
+  - name: --run-root
+    required: false
+    help: 额外 Store root（不加 runs），同时检查默认 <仓库>/.pulseloop
+  - name: --days
+    required: false
+    help: 结束/修改超过此天数才清理产物/会话，非负整数，默认 30
+  - name: --keep
+    required: false
+    help: 同一 loop 最近多少次运行保留全部节点产物，非负整数，默认 5
+  - name: --apply
+    required: false
+    help: 真正执行清理；不带此开关只列清单
+  returns: '{apply, items: [{path, kind, reason, size, action}]}；size 为文件字节数（分支为 0），action 为 delete/deleted/keep/manual/error'
+
+- name: executors
+  group: run
+  usage: executors status；executors check；executors pick --pool 池 [--read-only]；executors reset 额度源
+  help: 执行者调度的人工入口（本机配置 ~/.pulseloop/executors.json，账本 ~/.pulseloop/quota/ledger.jsonl，环境变量 PULSELOOP_EXECUTORS / PULSELOOP_LEDGER 可换位置）。status 只读：每个额度源的登录状态、各窗口已用量与上限、冷却到何时、最近一次额度用完；check 对每个额度源跑后端自己的登录检查（只跑不调模型的子命令）并把结果作为 login 追加进账本；pick 只读：按账本和配置从池里试选一个执行者，输出选择结果与每个被跳过候选的理由，不记账、不发事件；reset 往账本追加一条人工 reset，清掉该额度源的冷却（不清窗口累计与登录失败），只给 CLI，MCP 拒绝。check 要在和运行器相同的环境里执行（尤其 PULSELOOP_OPENCODE_HOME、PULSELOOP_COMMANDCODE_HOME），否则会记下不准确的登录状态；它会在缺省隔离目录不存在时创建它；MCP 的 check 同样落账本
+  args:
+  - name: action
+    required: true
+    help: status / check / pick / reset
+  - name: source
+    required: false
+    help: reset 要清冷却的额度源 id（见 status）
+  - name: --pool
+    required: false
+    type: string
+    help: pick 要试选的池名（本机配置 pools 的键）
+  - name: --read-only
+    required: false
+    type: bool
+    help: pick 按只读步骤试选（后端须支持只读，如 judge）
+  returns: '按 action 不同：status {config, ledger, configured, now, subscriptions[], warnings[], ledger_problems[], lines}；check {config, ledger, now, results[], lines}；pick {pool, read_only, now, chosen, subscription, skipped[], earliest_recovery, warnings[], ledger_problems[], lines}；reset {subscription, at, by, cleared, ledger, lines}；人话在 lines'

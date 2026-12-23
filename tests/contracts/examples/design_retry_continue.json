@@ -1,0 +1,56 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "按审阅意见接着改",
+  "verify": "审阅通过",
+  "steps": [
+    {
+      "id": "write",
+      "kind": "agent",
+      "does": "改代码",
+      "on_fail": {
+        "means": "后端出错",
+        "back_to": "write",
+        "max": 0,
+        "exhausted": "failure"
+      }
+    },
+    {
+      "id": "review",
+      "kind": "judge",
+      "does": "审阅改动",
+      "on_fail": {
+        "means": "审阅不通过",
+        "back_to": "write",
+        "max": 3,
+        "exhausted": "failure",
+        "mode": "continue"
+      }
+    },
+    {
+      "id": "polish",
+      "kind": "judge",
+      "does": "检查措辞",
+      "on_fail": {
+        "means": "措辞不通过",
+        "back_to": "write",
+        "max": 1,
+        "exhausted": "failure",
+        "mode": {
+          "value": "redo",
+          "assumed": true
+        }
+      }
+    }
+  ],
+  "stop": {
+    "rounds": 1
+  },
+  "boundary": {
+    "write": [
+      "src/"
+    ],
+    "network": false,
+    "human_before": []
+  },
+  "approve_before_publish": false
+}

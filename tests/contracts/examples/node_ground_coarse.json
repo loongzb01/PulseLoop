@@ -1,0 +1,13 @@
+{
+  "schema": "pulseloop.node/2",
+  "node_id": "ground_coarse",
+  "display_name": "VLM 粗定位",
+  "command": { "argv": ["python3", "scripts/ground_coarse.py"] },
+  "input": "json_stdin",
+  "output": "json_stdout",
+  "timeout_seconds": 120,
+  "params_schema": { "type": "object", "required": ["instruction"], "properties": { "instruction": { "type": "string" } } },
+  "output_schema": { "type": "object", "required": ["found"], "properties": { "found": { "type": "boolean" }, "x": { "type": "number" }, "y": { "type": "number" } } },
+  "env": ["DEEPSEEK_API_KEY"],
+  "network": true
+}

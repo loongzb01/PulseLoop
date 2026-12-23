@@ -1,0 +1,50 @@
+{
+  "supported": true,
+  "milestone": "M1",
+  "nodes": {
+    "agent": {
+      "min": 1
+    },
+    "check": {
+      "min": 1
+    },
+    "judge": {
+      "min": 1
+    },
+    "gate": {
+      "min": 1,
+      "human": true
+    }
+  },
+  "patterns": {
+    "retry": {
+      "min": 1
+    },
+    "branch": {
+      "min": 1
+    }
+  },
+  "iteration": {
+    "max_rounds": 1
+  },
+  "boundary": {
+    "forbid_paths_include": [
+      ".agent/"
+    ],
+    "commands_forbid_include": [
+      "git commit"
+    ],
+    "network": false
+  },
+  "must": [
+    "agent 节点或它后面的 check/judge 有 retry 回到 agent",
+    "judge 在 check 之后",
+    "有一个 mode=human 的 gate 在成功路径上，它之后最多只剩 notify 节点",
+    "有顶层 publish 且 require_human 不为 false（描述说合并前要人确认）",
+    "review 连续 block 耗尽后不得到达 publish"
+  ],
+  "publish": {
+    "to": "main",
+    "require_human": true
+  }
+}

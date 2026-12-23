@@ -1,0 +1,18 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "infra_retry",
+  "nodes": {
+    "worker": {
+      "kind": "program",
+      "infra_retries": 2,
+      "timeout_seconds": 5,
+      "params": {
+        "argv": [
+          "python3",
+          "worker.py"
+        ]
+      }
+    }
+  },
+  "edges": []
+}

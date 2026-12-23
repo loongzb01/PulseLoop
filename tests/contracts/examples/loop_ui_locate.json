@@ -1,0 +1,114 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "ui_locate",
+  "vars": {
+    "instruction": {
+      "description": "要找的界面元素",
+      "required": true
+    }
+  },
+  "nodes": {
+    "capture": {
+      "kind": "program",
+      "params": {
+        "node_file": "scripts/capture_full.node.yaml"
+      }
+    },
+    "ground_coarse": {
+      "kind": "program",
+      "params": {
+        "node_file": "scripts/ground_coarse.node.yaml",
+        "args": {
+          "instruction": "{{vars.instruction}}"
+        }
+      }
+    },
+    "crop": {
+      "kind": "program",
+      "params": {
+        "node_file": "scripts/crop.node.yaml",
+        "args": {
+          "size": 512
+        }
+      }
+    },
+    "ground_fine": {
+      "kind": "program",
+      "params": {
+        "node_file": "scripts/ground_fine.node.yaml",
+        "args": {
+          "instruction": "{{vars.instruction}}"
+        }
+      },
+      "retry": {
+        "from": "crop",
+        "max": 1,
+        "when": {
+          "field": "found",
+          "equals": false
+        }
+      }
+    },
+    "convert": {
+      "kind": "program",
+      "params": {
+        "node_file": "scripts/convert.node.yaml"
+      },
+      "ends": "success"
+    },
+    "not_found": {
+      "kind": "notify",
+      "params": {
+        "message": "没找到：{{vars.instruction}}"
+      },
+      "ends": "failure"
+    }
+  },
+  "edges": [
+    {
+      "from": "capture",
+      "to": "ground_coarse"
+    },
+    {
+      "from": "ground_coarse",
+      "to": "crop",
+      "when": {
+        "field": "found",
+        "equals": true
+      }
+    },
+    {
+      "from": "ground_coarse",
+      "to": "not_found",
+      "when": {
+        "else": true
+      }
+    },
+    {
+      "from": "crop",
+      "to": "ground_fine"
+    },
+    {
+      "from": "ground_fine",
+      "to": "convert",
+      "when": {
+        "field": "found",
+        "equals": true
+      }
+    },
+    {
+      "from": "ground_fine",
+      "to": "not_found",
+      "when": {
+        "field": "found",
+        "equals": false
+      }
+    }
+  ],
+  "boundary": {
+    "write_paths": [
+      "tmp/"
+    ],
+    "network": true
+  }
+}

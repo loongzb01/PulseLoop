@@ -1,0 +1,118 @@
+{
+  "boundary": {
+    "budget": {
+      "cost": 5,
+      "currency": "USD",
+      "minutes": 60,
+      "rounds": 1
+    },
+    "commands": {
+      "forbid": [
+        "git push",
+        "rm -rf",
+        "curl"
+      ]
+    },
+    "forbid_paths": [
+      ".agent/",
+      "secrets/"
+    ],
+    "network": false,
+    "on_violation": "ask",
+    "write_paths": [
+      "src/",
+      "tests/"
+    ]
+  },
+  "edges": [
+    {
+      "from": "engineer",
+      "to": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "review",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "review",
+      "to": "approve",
+      "when": {
+        "equals": "pass",
+        "field": "verdict"
+      }
+    }
+  ],
+  "name": "coding_loop",
+  "nodes": {
+    "approve": {
+      "ends": "success",
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "prompt": "合并到 main 吗",
+        "reason": "merge_review"
+      }
+    },
+    "engineer": {
+      "kind": "agent",
+      "params": {
+        "backend": "dsh",
+        "task": "{{vars.task}}",
+        "write_paths": [
+          "src/",
+          "tests/"
+        ]
+      }
+    },
+    "review": {
+      "kind": "judge",
+      "params": {
+        "env": [
+          "DEEPSEEK_API_KEY"
+        ],
+        "model": "deepseek-v4-flash",
+        "prompt": "审查本次 diff 是否只做了任务要求的事",
+        "provider": "deepseek"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "tests": {
+      "kind": "check",
+      "params": {
+        "args": {
+          "argv": [
+            "python3",
+            "checks/pass_check.py"
+          ]
+        },
+        "provider": "script"
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    }
+  },
+  "publish": {
+    "to": "main"
+  },
+  "schema": "pulseloop.loop/2",
+  "template": "coding",
+  "title": "编码闭环",
+  "vars": {
+    "task": {
+      "description": "要做的改动",
+      "required": true
+    }
+  }
+}

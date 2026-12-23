@@ -1,0 +1,71 @@
+schema: pulseloop.node/2
+node_id: expect_fail
+display_name: 复现测试必须真失败
+description: 复现测试在当前代码上必须真失败（pytest 退出码 1），原有测试必须全部通过；也可检查指定复现测试仍然失败
+command:
+  argv: [python3, expect_fail.py]
+input: json_stdin
+output: json_stdout
+timeout_seconds: 7200
+idle_timeout_seconds: 7200
+network: false
+params_schema:
+  type: object
+  properties:
+    repro:
+      description: 复现测试。字符串路径或路径列表（检查它仍然失败）；或 {"new_in":"目录"}（找该目录下相对 HEAD 新增或修改的测试文件）
+      oneOf:
+        - type: string
+          minLength: 1
+        - type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+        - type: object
+          properties:
+            new_in: {type: string, minLength: 1}
+          required: [new_in]
+          additionalProperties: false
+    runner:
+      description: 单个测试文件的运行命令（argv），测试文件路径追加在末尾；缺省 python3 -m pytest -q -p no:cacheprovider
+      type: array
+      minItems: 1
+      items: {type: string}
+    suite:
+      description: 原有测试命令（argv），必须退出 0。缺省 runner 加 --ignore=复现路径；null 表示不跑原有测试
+      type: [array, "null"]
+      minItems: 1
+      items: {type: string}
+    timeout:
+      description: 每条命令的超时秒数，缺省 1800（最大 3600）
+      type: integer
+      minimum: 1
+      maximum: 3600
+    test_globs:
+      description: new_in 模式下哪些文件名算测试文件，缺省 ["test_*.py","*_test.py"]
+      type: array
+      items: {type: string}
+  required: [repro]
+  additionalProperties: false
+output_schema:
+  type: object
+  properties:
+    status: {type: string, enum: [pass, warn, fail]}
+    summary: {type: string}
+    findings:
+      type: array
+      items:
+        type: object
+        properties:
+          severity: {type: string, enum: [info, warn, error]}
+          message: {type: string}
+          code: {type: string}
+          path: {type: string}
+          line: {type: integer, minimum: 1}
+          data: {type: object}
+        required: [severity, message]
+        additionalProperties: false
+    data: {type: object}
+    schema: {const: pulseloop.checker/2}
+    checker: {type: object}
+  required: [status, findings]
+  additionalProperties: false

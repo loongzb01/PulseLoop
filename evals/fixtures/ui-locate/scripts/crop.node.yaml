@@ -1,0 +1,68 @@
+{
+  "schema": "pulseloop.node/2",
+  "node_id": "crop",
+  "description": "离线裁剪",
+  "command": {
+    "argv": [
+      "python3",
+      "crop.py"
+    ]
+  },
+  "input": "json_stdin",
+  "output": "json_stdout",
+  "timeout_seconds": 5,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "size": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 512
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "image": {
+        "type": "string"
+      },
+      "crop": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      },
+      "scale": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "image",
+      "crop",
+      "scale"
+    ],
+    "additionalProperties": false
+  },
+  "network": false
+}

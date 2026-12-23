@@ -1,0 +1,46 @@
+{
+  "schema": "pulseloop.result/2",
+  "node": "engineer",
+  "kind": "agent",
+  "attempt": 1,
+  "status": "ok",
+  "started_at": "2026-10-08T14:02:03Z",
+  "finished_at": "2026-10-08T14:05:41Z",
+  "input_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+  "output_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+  "output": {
+    "summary": "给 parser 加了 BOM 处理并补了两个用例",
+    "changed_files": [
+      "src/parser.py",
+      "tests/test_bom.py"
+    ],
+    "session_id": "a81f"
+  },
+  "call": {
+    "provider": "dsh",
+    "model": "deepseek-v4-flash",
+    "prompt_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+    "temperature": null
+  },
+  "usage": {
+    "input_tokens": 28000,
+    "output_tokens": 3900,
+    "total_tokens": 31900,
+    "cost": 0.07,
+    "currency": "USD",
+    "seconds": 218
+  },
+  "workspace": {
+    "tree_before": "9c3e1f0000000000000000000000000000000000",
+    "tree_after": "9c3e1f0000000000000000000000000000000001",
+    "changed_files": [
+      "src/parser.py",
+      "tests/test_bom.py"
+    ]
+  },
+  "artifacts": [
+    "stdout",
+    "stderr",
+    "prompt"
+  ]
+}

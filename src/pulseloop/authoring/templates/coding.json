@@ -1,0 +1,105 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "coding",
+  "template": "coding",
+  "description": "编码闭环 改代码→测试→审查→批准→发布 main",
+  "vars": {
+    "task": {
+      "description": "要做的改动",
+      "required": true
+    }
+  },
+  "nodes": {
+    "engineer": {
+      "kind": "agent",
+      "params": {
+        "task": "{{vars.task}}",
+        "write_paths": [
+          "src/",
+          "tests/"
+        ]
+      }
+    },
+    "tests": {
+      "kind": "check",
+      "params": {
+        "provider": "tests",
+        "args": {
+          "command": "pytest -q"
+        }
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "review": {
+      "kind": "judge",
+      "params": {
+        "prompt": "审查本次 diff 是否只做了任务要求的事且有测试覆盖",
+        "env": [
+          "DEEPSEEK_API_KEY"
+        ]
+      },
+      "retry": {
+        "from": "engineer",
+        "max": 2
+      }
+    },
+    "approve": {
+      "kind": "gate",
+      "params": {
+        "mode": "human",
+        "reason": "merge_review",
+        "prompt": "发布到 main 吗"
+      },
+      "ends": "success"
+    }
+  },
+  "edges": [
+    {
+      "from": "engineer",
+      "to": "tests"
+    },
+    {
+      "from": "tests",
+      "to": "review",
+      "when": {
+        "field": "status",
+        "in": [
+          "pass",
+          "warn"
+        ]
+      }
+    },
+    {
+      "from": "review",
+      "to": "approve",
+      "when": {
+        "field": "verdict",
+        "equals": "pass"
+      }
+    }
+  ],
+  "boundary": {
+    "write_paths": [
+      "src/",
+      "tests/"
+    ],
+    "forbid_paths": [
+      ".agent/",
+      "secrets/"
+    ],
+    "commands": {
+      "forbid": [
+        "git push",
+        "rm -rf"
+      ]
+    },
+    "network": false,
+    "on_violation": "ask"
+  },
+  "publish": {
+    "to": "main"
+  }
+}

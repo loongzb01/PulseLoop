@@ -1,0 +1,855 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/result.schema.json",
+  "title": "NodeResult",
+  "description": "一个节点一次尝试的结果。output 的形状由 kind 决定：7 种可运行节点，另保留子 loop 的历史结果形状。结果绑定 input_digest：输入变了结果就不能复用。模型调用记录在 call 里：provider、model、温度、prompt digest，这样才解释得了为什么这次不一样。",
+  "type": "object",
+  "required": [
+    "node",
+    "kind",
+    "attempt",
+    "status",
+    "started_at",
+    "finished_at",
+    "input_digest"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.result/2"
+    },
+    "node": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "model",
+        "program",
+        "check",
+        "judge",
+        "gate",
+        "notify",
+        "loop"
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "failed"
+      ],
+      "description": "ok 才有 output；failed 必有 error"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "input_digest": {
+      "$ref": "#/$defs/digest",
+      "description": "输入身份：{node 定义, 展开后的 params, inputs, vars, tree_before, env 值} 规范 JSON 的 sha256。工作区变了身份就变"
+    },
+    "output_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "output": {
+      "type": "object"
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "kind",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "exit_code",
+            "timeout",
+            "idle_timeout",
+            "invalid_output",
+            "backend_error",
+            "provider_error",
+            "killed",
+            "boundary_violation",
+            "interrupted",
+            "quota_exhausted"
+          ],
+          "description": "boundary_violation：节点违反边界，包括改了不该改的树，以及 argv/network 声明在跑前被拒；interrupted：宿主崩溃窗口里没跑完的尝试，resume 时以此收尾，不计入重试配额，下一尝试号继续；quota_exhausted：订阅额度用完或被限流，与 backend_error（后端崩了）、provider_error（凭据缺失/不可用）分开；同一执行者原地重跑没有意义，所以不消耗 infra_retries，也不触发 retry.from，是一次终结的节点失败（带 executors 的节点除外：换下一个执行者原地重跑，上限为候选数，按轮内节点累计，见 event 的 retry_scheduled.switch）"
+        },
+        "message": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "stderr_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "reset_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "仅 quota_exhausted：后端告诉我们额度何时恢复，ISO 8601 时间"
+        },
+        "retry_after_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "仅 quota_exhausted：后端建议多少秒后再试"
+        }
+      }
+    },
+    "call": {
+      "type": "object",
+      "description": "agent、model、judge 必有，成功失败都记：调用发起前就能确定 provider/model/prompt_digest，失败也要留下",
+      "required": [
+        "provider",
+        "model",
+        "prompt_digest",
+        "temperature"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "backend 或 provider 的 entry point 名"
+        },
+        "model": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "backend 不暴露时显式写 null"
+        },
+        "prompt_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "system_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "max",
+            "default"
+          ],
+          "description": "仅声明了强度的 API provider（如 openai）：这次实际发给接口的推理强度；没发送记 default（接口缺省）"
+        },
+        "web_search": {
+          "type": "object",
+          "required": [
+            "calls",
+            "actions",
+            "cited"
+          ],
+          "additionalProperties": false,
+          "description": "仅开了联网搜索的 model 调用：服务商一侧执行的搜索痕迹，接口返回多少记多少（已按节点放行的环境值脱敏）。失败的调用拿到响应的也记",
+          "properties": {
+            "max_calls": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "这次发给接口的上限（max_tool_calls）；没设不写"
+            },
+            "calls": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "返回里 web_search_call 项的个数（搜索、打开网页、页内查找各算一次）"
+            },
+            "requests": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "接口 tool_usage.web_search.num_requests 报的搜索次数；接口没报不写"
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "search（搜索）、open_page（打开网页）、find_in_page（页内查找），接口给什么记什么"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "search：这次搜的词"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "search：接口列出的来源网址"
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "open_page、find_in_page：打开的网址"
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "description": "find_in_page：查找的文字"
+                  }
+                }
+              },
+              "description": "每个 web_search_call 项一条，按返回顺序"
+            },
+            "cited": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                }
+              },
+              "description": "回答里 url_citation 标注引用的网址，按出现顺序去重"
+            }
+          }
+        }
+      }
+    },
+    "usage": {
+      "$ref": "#/$defs/usage"
+    },
+    "workspace": {
+      "type": "object",
+      "description": "会写工作区的节点（agent、program）跑完后内核记录的树",
+      "required": [
+        "tree_before",
+        "tree_after"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tree_before": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "tree_after": {
+          "$ref": "#/$defs/git_oid"
+        },
+        "changed_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "运行目录 nodes/r<round>/<node>.<attempt>/ 下的文件名：stdout、stderr、prompt 等"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "output",
+          "output_digest"
+        ],
+        "not": {
+          "required": [
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ],
+        "not": {
+          "required": [
+            "output"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "program",
+              "check",
+              "gate",
+              "notify",
+              "loop"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "call"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "agent",
+              "model",
+              "judge"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "call"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "agent",
+              "program",
+              "check"
+            ]
+          },
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "workspace"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "agent"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_agent"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "model"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_model"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "program"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_program"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "check"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "checker.schema.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "judge"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_judge"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "gate"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_gate"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "notify"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_notify"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "loop"
+          },
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "output"
+        ]
+      },
+      "then": {
+        "properties": {
+          "output": {
+            "$ref": "#/$defs/out_loop"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "git_oid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "usage": {
+      "type": "object",
+      "description": "backend 报多少记多少。不报 token 的 backend 只有 seconds，TUI 按时间显示",
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_read_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_write_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "dependentRequired": {
+        "cost": [
+          "currency"
+        ]
+      }
+    },
+    "out_agent": {
+      "type": "object",
+      "required": [
+        "summary",
+        "changed_files",
+        "session_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "description": "agent 自述干了什么。不是判决依据"
+        },
+        "changed_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "相对 workspace，由内核 diff 得出，不信 agent 自报"
+        },
+        "session_id": {
+          "type": "string",
+          "description": "backend 的会话 id，续接用"
+        },
+        "remote_ref": {
+          "type": "object",
+          "required": [
+            "branch",
+            "base_sha",
+            "commit_sha"
+          ],
+          "additionalProperties": false,
+          "description": "纯云端接力模式下 agent 推送到远端 Git 的提交引用：本机不拉回工作树，下游云端节点直接按此 branch/commit_sha 拉取",
+          "properties": {
+            "origin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1
+            },
+            "base_sha": {
+              "$ref": "#/$defs/git_oid"
+            },
+            "commit_sha": {
+              "$ref": "#/$defs/git_oid"
+            }
+          }
+        }
+      }
+    },
+    "out_model": {
+      "type": "object",
+      "description": "就是模型输出的 JSON 本身，已通过 params.output_schema"
+    },
+    "out_program": {
+      "type": "object",
+      "description": "就是程序 stdout 的 JSON 本身，已通过 output_schema（如有）"
+    },
+    "out_judge": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "block",
+            "needs_human"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision": {
+          "type": "object",
+          "required": [
+            "accept",
+            "exit",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "description": "作为 iteration 判定者时才有",
+          "properties": {
+            "accept": {
+              "type": "boolean"
+            },
+            "exit": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "out_gate": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "needs_human"
+          ]
+        },
+        "by": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "human"
+          ]
+        },
+        "decided_by": {
+          "type": "string",
+          "description": "human 时是谁"
+        },
+        "note": {
+          "type": "string",
+          "description": "人留下的一句话，会塞给下游 agent"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "by": {
+                "const": "human"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "decided_by"
+            ]
+          }
+        }
+      ]
+    },
+    "out_notify": {
+      "type": "object",
+      "required": [
+        "delivered",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "delivered": {
+          "type": "boolean"
+        },
+        "channel": {
+          "type": "string"
+        },
+        "message_id": {
+          "type": "string"
+        }
+      }
+    },
+    "out_loop": {
+      "type": "object",
+      "required": [
+        "outcome"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "type": "object",
+          "required": [
+            "status",
+            "run_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "success",
+                "failure",
+                "stopped",
+                "paused"
+              ],
+              "description": "与 run_finished.status 同一套，再加 paused"
+            },
+            "run_id": {
+              "type": "string"
+            },
+            "output": {
+              "type": "object",
+              "description": "子 loop 结束节点的输出"
+            },
+            "stop_reason": {
+              "$ref": "#/$defs/stop_reason"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "success",
+                      "failure",
+                      "stopped"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "stop_reason"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "stop_reason": {
+      "type": "string",
+      "enum": [
+        "goal_reached",
+        "budget",
+        "rounds",
+        "no_progress",
+        "human",
+        "unrecoverable"
+      ],
+      "description": "停必须带原因，闭集"
+    }
+  }
+}

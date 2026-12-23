@@ -1,0 +1,13 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "retry_continue",
+  "nodes": {
+    "write": {"kind": "agent", "params": {"task": "改代码"}},
+    "tests": {"kind": "check", "params": {"provider": "tests", "args": {"command": ["pytest", "-q"]}},
+              "retry": {"from": "write", "max": 2, "mode": "redo"}},
+    "review": {"kind": "judge", "params": {"prompt": "审阅改动", "backend": "codex"},
+               "retry": {"from": "write", "max": 3, "mode": "continue"}}
+  },
+  "edges": [{"from": "write", "to": "tests"}, {"from": "tests", "to": "review", "when": {"field": "status", "equals": "pass"}}],
+  "boundary": {"write_paths": ["src/"]}
+}

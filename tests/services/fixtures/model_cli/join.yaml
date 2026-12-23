@@ -1,0 +1,13 @@
+node_id: verify
+command:
+  argv: [python3, checks/join_proposals.py]
+input: json_stdin
+output: json_stdout
+timeout_seconds: 10
+params_schema:
+  type: object
+  properties: {}
+  additionalProperties: false
+output_schema:
+  type: object
+  required: [verified]

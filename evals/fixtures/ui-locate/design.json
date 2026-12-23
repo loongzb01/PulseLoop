@@ -1,0 +1,148 @@
+{
+  "schema": "pulseloop.design/1",
+  "goal": "定位屏幕上的控件",
+  "verify": "输出正确坐标，没找到明确失败",
+  "steps": [
+    {
+      "id": "capture_full",
+      "kind": "program",
+      "does": "capture_full",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "capture_full",
+        "max": 0,
+        "exhausted": "failure"
+      },
+      "program": {
+        "node_file": "scripts/capture_full.node.yaml"
+      }
+    },
+    {
+      "id": "ground_coarse",
+      "kind": "program",
+      "does": "ground_coarse",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "ground_coarse",
+        "max": 0,
+        "exhausted": "failure"
+      },
+      "program": {
+        "node_file": "scripts/ground_coarse.node.yaml"
+      }
+    },
+    {
+      "id": "crop",
+      "kind": "program",
+      "does": "crop",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "crop",
+        "max": 0,
+        "exhausted": "failure"
+      },
+      "program": {
+        "node_file": "scripts/crop.node.yaml"
+      },
+      "after": [
+        {
+          "step": "ground_coarse",
+          "when": {
+            "field": "found",
+            "equals": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ground_fine",
+      "kind": "program",
+      "does": "ground_fine",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "crop",
+        "max": 2,
+        "exhausted": "failure",
+        "when": {
+          "field": "found",
+          "equals": false
+        }
+      },
+      "program": {
+        "node_file": "scripts/ground_fine.node.yaml"
+      }
+    },
+    {
+      "id": "coordinates",
+      "kind": "program",
+      "does": "coordinates",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "coordinates",
+        "max": 0,
+        "exhausted": "failure"
+      },
+      "program": {
+        "node_file": "scripts/convert.node.yaml"
+      },
+      "after": [
+        {
+          "step": "ground_fine",
+          "when": {
+            "field": "found",
+            "equals": true
+          }
+        }
+      ],
+      "ends": "success"
+    },
+    {
+      "id": "not_found",
+      "kind": "program",
+      "does": "not_found",
+      "on_fail": {
+        "means": "该步骤未通过",
+        "back_to": "not_found",
+        "max": 0,
+        "exhausted": "failure"
+      },
+      "program": {
+        "node_file": "scripts/convert.node.yaml"
+      },
+      "after": [
+        {
+          "step": "ground_coarse",
+          "when": {
+            "field": "found",
+            "equals": false
+          }
+        },
+        {
+          "step": "ground_fine",
+          "when": {
+            "field": "found",
+            "equals": false
+          }
+        }
+      ],
+      "ends": "failure"
+    }
+  ],
+  "stop": {
+    "rounds": 1
+  },
+  "boundary": {
+    "write": [
+      "."
+    ],
+    "network": true,
+    "human_before": []
+  },
+  "approve_before_publish": false,
+  "vars": [
+    {
+      "name": "instruction",
+      "default": "保存按钮"
+    }
+  ]
+}

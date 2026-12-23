@@ -1,0 +1,104 @@
+{
+  "schema": "pulseloop.executors/1",
+  "note": "本机执行者配置（2026-10-20，由示例配置改写）。测试期所有模型都是 DeepSeek V4.1 Flash，不同订阅之间轮换；登记更强的模型后再调整 strong-* 池。",
+  "subscriptions": {
+    "opencode-zen-free": {
+      "backend": "opencode",
+      "models": [
+        "opencode/*-free"
+      ],
+      "limits": [],
+      "cooldown": "30m",
+      "note": "Zen 免费模型：cost 恒为 0，只有提供方限流，靠额度用完后的冷却。隔离目录不登录即可用。"
+    },
+    "opencode-go": {
+      "backend": "opencode",
+      "models": [
+        "opencode-go/*"
+      ],
+      "limits": [
+        {
+          "window": "5h",
+          "unit": "usd",
+          "max": 12
+        },
+        {
+          "window": "7d",
+          "unit": "usd",
+          "max": 30
+        },
+        {
+          "window": "30d",
+          "unit": "usd",
+          "max": 60
+        }
+      ],
+      "cooldown": "1h",
+      "note": "Go 订阅按美元计，整个订阅共享窗口。需要在隔离目录登录：HOME=~/.pulseloop/opencode opencode auth login --standalone；未登录时 executors check 会记下，调度自动跳过。"
+    },
+    "commandcode-goat": {
+      "backend": "commandcode",
+      "models": [
+        "deepseek/*"
+      ],
+      "limits": [],
+      "cooldown": "1h",
+      "cooldown_scope": "model",
+      "probe": {
+        "every": "30m",
+        "threshold_pct": 95
+      },
+      "note": "看不到 credits，不声明窗口上限；用交互 /usage 探测 5 小时与每周窗口，任一窗口 ≥95% 提前跳过；额度真用完时靠 quota_exhausted 冷却。"
+    }
+  },
+  "pools": {
+    "cheap-agent": [
+      {
+        "backend": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "backend": "opencode",
+        "model": "opencode-go/deepseek-v4.1-flash"
+      },
+      {
+        "backend": "commandcode",
+        "model": "deepseek/deepseek-v4.1-flash"
+      }
+    ],
+    "strong-agent": [
+      {
+        "backend": "commandcode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      {
+        "backend": "opencode",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      {
+        "backend": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "effort": "high"
+      }
+    ],
+    "strong-judge": [
+      {
+        "backend": "commandcode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      {
+        "backend": "opencode",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "high"
+      },
+      {
+        "backend": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "effort": "high"
+      }
+    ]
+  }
+}

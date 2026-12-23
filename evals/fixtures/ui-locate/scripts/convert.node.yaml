@@ -1,0 +1,50 @@
+{
+  "schema": "pulseloop.node/2",
+  "node_id": "convert",
+  "description": "离线换算",
+  "command": {
+    "argv": [
+      "python3",
+      "convert.py"
+    ]
+  },
+  "input": "json_stdin",
+  "output": "json_stdout",
+  "timeout_seconds": 5,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "found": {
+        "type": "boolean",
+        "default": true
+      },
+      "x": {
+        "type": "number"
+      },
+      "y": {
+        "type": "number"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "found",
+      "confidence",
+      "reason"
+    ],
+    "additionalProperties": false
+  },
+  "network": false
+}

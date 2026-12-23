@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1792355163384,"sessionID":"ses_fixture0000000000010","part":{"id":"prt_fixture0000000000011","sessionID":"ses_fixture0000000000010","messageID":"msg_fixture0000000000012","type":"step-start","snapshot":"aaa96ced2d9a1c8e72c56b253a0e2fe78393feb7"}}
+{"type":"error","timestamp":1792355163418,"sessionID":"ses_fixture0000000000010","error":{"type":"provider.auth","message":"This API key has expired. Create a new API key in OpenCode Console and replace it in your client or secret store. Signing in again will not renew this key.","status":401}}

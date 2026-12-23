@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/checker.schema.json",
+  "title": "CheckerResult",
+  "description": "check 节点的固定输出，也是任何 provider 和 script 程序必须吐出的形状。判决只来自 status 字段，findings 给人看和给 judge 看。",
+  "type": "object",
+  "required": ["status", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "pulseloop.checker/2" },
+    "status": { "type": "string", "enum": ["pass", "warn", "fail"] },
+    "summary": { "type": "string", "description": "一句话，TUI 节点旁显示" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": { "type": "string", "enum": ["info", "warn", "error"] },
+          "message": { "type": "string" },
+          "code": { "type": "string", "description": "稳定的短标识，如 TEST_FAILED、SCOPE_OUT" },
+          "path": { "type": "string", "description": "相对 workspace" },
+          "line": { "type": "integer", "minimum": 1 },
+          "data": { "type": "object" }
+        }
+      }
+    },
+    "data": { "type": "object", "description": "provider 自己的结构化数据，如测试计数、指标值。iteration.metrics 可以从这里读" },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    }
+  }
+}

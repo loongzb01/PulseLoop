@@ -1,0 +1,44 @@
+{
+  "schema": "pulseloop.executors/1",
+  "note": "本机配置示例：复制到 ~/.pulseloop/executors.json 后按自己的套餐改上限。模型 id 是已真跑通过的；strong-judge 目前只是占位，登记了更强的模型后再换。commandcode 的模型目前只在 shared 模式（9 次真调用）和隔离模式（2 次真调用）各真跑过（2026-10-18），额度用完的报错路径没有真实触发过，冷却范围与上限都是按源码和文档写的，未经验证。",
+  "subscriptions": {
+    "opencode-zen-free": {
+      "backend": "opencode",
+      "models": ["opencode/*-free"],
+      "limits": [],
+      "cooldown": "30m",
+      "note": "Zen 免费模型：cost 恒为 0，只有提供方限流，没有可声明的数量上限，靠后端报额度用完后的冷却。cooldown_scope 缺省 subscription：一个免费模型被限流就整个源冷却（保守）；若发现限流是按模型的，改成 model。"
+    },
+    "opencode-go": {
+      "backend": "opencode",
+      "models": ["opencode-go/*"],
+      "limits": [
+        {"window": "5h", "unit": "usd", "max": 12},
+        {"window": "7d", "unit": "usd", "max": 30},
+        {"window": "30d", "unit": "usd", "max": 60}
+      ],
+      "cooldown": "1h",
+      "note": "Go 订阅按美元计：5 小时 $12、每周 $30、每月 $60，整个订阅共享，所以 cooldown_scope 用缺省 subscription。unit=usd 只累加 currency 为 USD 的 cost；用量里缺 cost 或币种不是 USD 的条目不计入，也不当 0。"
+    },
+    "commandcode-goat": {
+      "backend": "commandcode",
+      "models": ["deepseek/*"],
+      "limits": [],
+      "cooldown": "1h",
+      "cooldown_scope": "model",
+      "probe": {"every": "30m", "threshold_pct": 95},
+      "note": "Command Code 的用量里看不到 credits，所以不声明窗口上限；改用交互 /usage 探测（不调模型）5 小时和每周窗口，任一窗口达到阈值（95%）就提前跳过这个额度源直到该窗口重置，探测结果作为 snapshot 进账本，executors status 能看到。它有按模型的 \"today's limit on <模型>\" 限额，所以 cooldown_scope=model：一个模型额度用完只冷却它自己，别的模型照用；额度真正用完时仍靠后端报 quota_exhausted 触发冷却。"
+    }
+  },
+  "pools": {
+    "cheap-agent": [
+      {"backend": "opencode", "model": "opencode/deepseek-v4.1-flash-free"},
+      {"backend": "opencode", "model": "opencode-go/deepseek-v4.1-flash"},
+      {"backend": "commandcode", "model": "deepseek/deepseek-v4.1-flash"}
+    ],
+    "strong-judge": [
+      {"backend": "commandcode", "model": "deepseek/deepseek-v4.1-flash", "effort": "high"},
+      {"backend": "opencode", "model": "opencode-go/deepseek-v4.1-flash", "effort": "high"}
+    ]
+  }
+}

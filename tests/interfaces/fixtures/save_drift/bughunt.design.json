@@ -1,0 +1,205 @@
+{
+  "spec": {
+    "schema": "pulseloop.design/1",
+    "goal": "在目标开源仓库里找一个真实 bug：写最小复现测试证明它，经强模型判定为真后写发现卡片和 issue 草稿，发布到本地 findings 分支，等人每周审",
+    "verify": "baseline：项目自带测试全过；prove：新复现测试在当前代码上真失败、原有测试全过；judge_real：强模型只读判定是真 bug",
+    "vars": [
+      {
+        "name": "test_cmd",
+        "default": "python3 -m pytest -q -p no:cacheprovider"
+      },
+      {
+        "name": "scope",
+        "default": "整个仓库"
+      }
+    ],
+    "steps": [
+      {
+        "id": "baseline",
+        "kind": "check",
+        "does": "{{vars.test_cmd}}",
+        "with": {
+          "provider": "tests"
+        },
+        "on_fail": {
+          "means": "项目自带测试不通过，环境没准备好，后面的'测试失败'没有意义",
+          "back_to": "baseline",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "hunt",
+        "kind": "agent",
+        "does": "只读地在 {{vars.scope}} 范围找一个最可能是真实 bug 的候选，避开 findings/ 里已有的发现；只在总结里写：位置、现象、预期与实际、为什么认为是 bug；不改任何文件",
+        "with": {
+          "pool": "cheap-agent"
+        },
+        "write": [],
+        "timeout": "1h",
+        "on_fail": {
+          "means": "后端出错或没给出候选",
+          "back_to": "hunt",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "repro",
+        "kind": "agent",
+        "does": "根据 hunt 的候选，在 tests/pulseloop_repro/ 写一个最小复现测试：在当前代码上会失败，失败原因正是候选描述的 bug；不改其它文件",
+        "with": {
+          "pool": "cheap-agent"
+        },
+        "write": [
+          "tests/pulseloop_repro/"
+        ],
+        "timeout": "1h",
+        "on_fail": {
+          "means": "后端出错",
+          "back_to": "repro",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "prove",
+        "kind": "check",
+        "does": "新复现测试在当前代码上真失败（不是语法或收集错误），原有测试（不含 tests/pulseloop_repro/）全过",
+        "with": {
+          "provider": "script"
+        },
+        "on_fail": {
+          "means": "复现不成立：测试没失败、失败不是因为 bug，或原有测试被弄坏",
+          "back_to": "repro",
+          "max": 2,
+          "exhausted": "failure"
+        }
+      },
+      {
+        "id": "judge_real",
+        "kind": "judge",
+        "does": "只读判定这是不是真实 bug，而不是有意的设计、文档已说明的行为或测试本身写错；pass=真 bug；block=不是，写清理由；无法判断也判 block 并写缺什么，不要输出 needs_human",
+        "with": {
+          "pool": "strong-judge"
+        },
+        "on_fail": {
+          "means": "判定不是真 bug",
+          "back_to": "hunt",
+          "max": 2,
+          "exhausted": "failure",
+          "when": {
+            "field": "verdict",
+            "equals": "block"
+          }
+        }
+      },
+      {
+        "id": "draft",
+        "kind": "agent",
+        "does": "在 findings/ 写发现卡片 findings/<日期>-<短名>.md（编号、仓库与提交、位置、现象、预期与实际、复现测试路径、怎么运行、judge 的理由）和同名 -issue.md 的 issue 草稿；只写 findings/",
+        "with": {
+          "pool": "cheap-agent"
+        },
+        "write": [
+          "findings/"
+        ],
+        "timeout": "30m",
+        "on_fail": {
+          "means": "后端出错",
+          "back_to": "draft",
+          "max": 0,
+          "exhausted": "failure"
+        }
+      }
+    ],
+    "stop": {
+      "rounds": 5
+    },
+    "boundary": {
+      "write": [
+        "tests/pulseloop_repro/",
+        "findings/"
+      ],
+      "network": false,
+      "human_before": [],
+      "forbid_paths": [
+        ".github/"
+      ]
+    },
+    "approve_before_publish": false,
+    "publish": {
+      "to": "findings",
+      "fast_forward_only": true
+    }
+  },
+  "notes": [
+    {
+      "at": "approve_before_publish",
+      "text": "发布目标是本地 fork 克隆里的 findings 分支，不对外；对外提交由人每周审后手动做，所以不设发布前人审"
+    },
+    {
+      "at": "stop.rounds",
+      "text": "一次运行最多试 5 个候选；被两道过滤刷掉的轮不接纳、不发布；每轮接纳的发现单独一个提交"
+    },
+    {
+      "at": "judge_real",
+      "text": "无人值守暂不支持 needs_human 自动处理，提示词里要求无法判断时判 block"
+    },
+    {
+      "at": "prove",
+      "text": "check script 用 ~/.pulseloop/loops/programs/expect_fail.node.yaml（正在写），参数在填空段给"
+    },
+    {
+      "at": "vars.test_cmd",
+      "text": "首版只支持 Python + pytest 的项目"
+    },
+    {
+      "at": "with.pool",
+      "text": "池来自 ~/.pulseloop/executors.json：cheap-agent=Zen 免费→opencode Go→Command Code；strong-judge=Command Code high→Go high→Zen 免费 high；测试期全部是 DeepSeek V4.1 Flash"
+    }
+  ],
+  "holes": [
+    {
+      "node": "baseline",
+      "path": "params.args",
+      "value": {
+        "command": "{{vars.test_cmd}}"
+      }
+    },
+    {
+      "node": "hunt",
+      "path": "params.task",
+      "value": "在目标仓库里找一个最可能是真实 bug 的候选。范围：{{vars.scope}}。\n要求：\n- 只读代码，可以运行已有测试（{{vars.test_cmd}}）帮助理解；不修改、不新建任何文件。\n- 候选必须能用一个单元测试复现：给定某个输入，实际行为与文档、docstring、类型签名或同类函数的行为不一致。优先逻辑错误、边界条件、错误处理；不要风格、性能、拼写、依赖版本类问题。\n- 疑似安全漏洞不要作为候选（这类问题必须私下报告，不走本流程）。\n- 先看 findings/ 目录里已有的发现，不要重复。\n- 如果收到上一次候选被否定的理由，换一个不同的候选，不要在原候选上换说法。\n最后在总结里按以下格式写：\n位置：文件:行、函数名\n现象：一句话\n预期与实际：预期什么、实际什么\n最小触发输入：具体的调用和参数\n依据：为什么认为是 bug（引用文档、docstring 或代码注释原文）"
+    },
+    {
+      "node": "repro",
+      "path": "params.task",
+      "value": "为下面这个候选 bug 写一个最小复现测试：\n{{inputs.hunt.summary}}\n\n要求：\n- 新建一个文件 tests/pulseloop_repro/test_<短名>.py，只写这一个文件。\n- 测试断言的是正确的预期行为，所以在当前代码上应当失败，并且失败原因正是这个 bug（断言失败；不能是导入错误、语法错误或环境问题）。\n- 尽量短，只依赖项目本身和 pytest。\n- 写完运行 python3 -m pytest -q -p no:cacheprovider tests/pulseloop_repro/ 确认它失败，且失败信息能看出是这个 bug。\n- 如果收到上一次的失败反馈，按反馈修改这个测试。\n最后在总结里写：测试文件路径、测试函数名、失败输出里最关键的一行。"
+    },
+    {
+      "node": "judge_real",
+      "path": "params.prompt",
+      "value": "只读评审：判断下面这个候选是不是真实 bug。不要修改任何文件。\n候选：{{inputs.hunt.summary}}\n复现测试：{{inputs.repro.summary}}\n复现检查结果：{{inputs.prove.findings}}\n\n逐条判断：\n1. 复现测试的失败原因是否正是候选描述的 bug，而不是测试写错、用错接口或环境问题；\n2. 预期行为是否有依据（文档、docstring、类型签名、同类函数的行为），而不是测试作者的主观期望；\n3. 是否属于有意的设计或文档里已说明的限制；\n4. 代码注释或 TODO 里是否已经承认这个问题（承认了不影响判定，但要写进理由）。\n判定：pass = 1、2 成立且 3 不成立，这是真实 bug；block = 任一条不支持，reasons 写清是哪一条、依据是什么（引用代码或文档原文）。\n无法判断也判 block，并写清缺什么信息。不要输出 needs_human。"
+    },
+    {
+      "node": "draft",
+      "path": "params.task",
+      "value": "把本轮确认的 bug 整理成两份文件，只写 findings/ 目录：\n候选：{{inputs.hunt.summary}}\n复现：{{inputs.repro.summary}}\n评审理由：{{inputs.judge_real.reasons}}\n\n1. 发现卡片 findings/<YYYYMMDD>-<短名>.md，按以下字段依次写：\n   编号（同文件名，不含 .md）\n   仓库与提交（可以只读运行 git rev-parse HEAD 取提交号；不要运行其它 git 命令）\n   位置（文件:行、函数名）\n   现象\n   预期与实际\n   复现测试路径\n   怎么运行（完整命令）\n   judge 的理由\n2. issue 草稿 findings/<同名>-issue.md：标题、问题描述、复现步骤（附测试代码）、预期与实际、环境。语气客观、简洁，不夸大影响；末尾注明\"此问题由工具辅助发现，经人工复核后提交\"。\n不要修改 findings/ 以外的任何文件。最后在总结里写两份文件的路径。"
+    },
+    {
+      "node": "prove",
+      "path": "params.args",
+      "value": {
+        "node_file": "programs/expect_fail.node.yaml",
+        "args": {
+          "repro": {
+            "new_in": "tests/pulseloop_repro/"
+          }
+        }
+      }
+    }
+  ],
+  "loop_digest": "sha256:ef32246973b871cc13b023a83f30ac7c67423f4070f36667283c9c0e521e31b7",
+  "readback": true
+}

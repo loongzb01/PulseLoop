@@ -1,0 +1,103 @@
+{
+  "schema": "pulseloop.loop/2",
+  "name": "strategy_tune",
+  "nodes": {
+    "tune": {
+      "kind": "agent",
+      "params": {
+        "task": "根据 state/last_result.json 调整 params.yaml 里的参数",
+        "write_paths": [
+          "params.yaml"
+        ]
+      }
+    },
+    "backtest": {
+      "kind": "program",
+      "params": {
+        "argv": [
+          "python3",
+          "backtest.py",
+          "--params",
+          "params.yaml"
+        ],
+        "output_schema": {
+          "required": [
+            "sharpe"
+          ]
+        }
+      },
+      "timeout_seconds": 300
+    },
+    "sanity": {
+      "kind": "check",
+      "params": {
+        "provider": "script",
+        "args": {
+          "node_file": "checks/sanity.node.yaml"
+        }
+      }
+    },
+    "ok": {
+      "kind": "gate"
+    }
+  },
+  "edges": [
+    {
+      "from": "tune",
+      "to": "backtest"
+    },
+    {
+      "from": "backtest",
+      "to": "sanity"
+    },
+    {
+      "from": "sanity",
+      "to": "ok"
+    }
+  ],
+  "iteration": {
+    "max_rounds": 100,
+    "metrics": [
+      {
+        "name": "sharpe",
+        "from": "backtest.sharpe"
+      }
+    ],
+    "accept": [
+      "builtin:improve --metric sharpe --min-delta 0.01",
+      "builtin:no_regress"
+    ],
+    "exit": [
+      "builtin:reached --metric sharpe --value 2.0",
+      "builtin:budget"
+    ],
+    "select": "best",
+    "review_every": 20,
+    "prune": {
+      "stall": 10
+    },
+    "restart": {
+      "from": "best"
+    },
+    "pause": [
+      "builtin:stall 10"
+    ]
+  },
+  "boundary": {
+    "write_paths": [
+      "params.yaml",
+      "state/"
+    ],
+    "commands": {
+      "allow": [
+        "python3"
+      ]
+    },
+    "budget": {
+      "cost": 50,
+      "currency": "USD",
+      "minutes": 600,
+      "rounds": 100
+    }
+  }
+}

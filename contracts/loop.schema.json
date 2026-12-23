@@ -1,0 +1,1375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulseloop.dev/contracts/loop.schema.json",
+  "title": "Loop",
+  "description": "一个 loop 的完整定义：节点、边、迭代、边界。普通 run 就是 max_rounds=1 的 loop。参数里的字符串可以用模板引用运行时数据：{{vars.NAME}}（运行时变量）、{{inputs.NODE_ID.path}}（上游节点的 output）、{{workspace}}、{{run_dir}}。模板独占整个字符串时保留原值类型（数字、布尔、对象），否则做字符串插值。所有读节点输出的地方（条件边、retry.when、metrics.from、模板）读的都是该节点的 output：program 和 model 的 output 就是 stdout JSON 本身，check 是 CheckerResult，judge/gate 有 verdict，agent 有 summary/changed_files。",
+  "type": "object",
+  "required": [
+    "schema",
+    "name",
+    "nodes",
+    "edges"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pulseloop.loop/2"
+    },
+    "name": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "type": "string",
+      "description": "给人看的名字"
+    },
+    "description": {
+      "type": "string",
+      "description": "一句话说这个 loop 干什么"
+    },
+    "template": {
+      "type": "string",
+      "description": "从哪个模板起步，仅供记录"
+    },
+    "vars": {
+      "type": "object",
+      "description": "运行时变量的声明。值在 run 时由 --var 或创建层给出，参数里用 {{vars.NAME}} 引用",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "default": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/node"
+      },
+      "description": "可以为空：init 刚建出来就是空 loop，过 schema 但 graph.check 报 EMPTY，summary.valid 为 false"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "iteration": {
+      "$ref": "#/$defs/iteration"
+    },
+    "publish": {
+      "type": "object",
+      "required": [
+        "to"
+      ],
+      "additionalProperties": false,
+      "description": "发布不是节点。每轮被接纳（round_finished accepted=true）之后，services 把该轮被接纳的 commit 发布到 to 分支，并发 published 事件。两种结果：fast_forward_only=true（默认）时只做快进，目标得到被接纳的提交本身，不能快进就失败；允许非快进（false）时目标得到一个合并提交，本轮只验证过 source（被接纳的提交），合并结果没经本轮检查。require_human 为 true 时 graph 要求每条到达本轮成功的路径都经过 mode=human 的 gate。发布失败以 run_finished(failure, unrecoverable) 结束",
+      "properties": {
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "description": "目标分支"
+        },
+        "fast_forward_only": {
+          "type": "boolean",
+          "default": true,
+          "description": "true（默认）：只快进，目标分支得到被接纳的提交；不能快进即发布失败。false：不能快进时构造合并提交，目标得到的是合并提交，合并结果不经本轮检查（本轮只验证 source）"
+        },
+        "require_human": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "boundary": {
+      "$ref": "#/$defs/boundary"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "description": "小写字母开头，字母数字下划线"
+    },
+    "templated": {
+      "type": "string",
+      "description": "可含 {{vars.*}} {{inputs.*}} {{workspace}} {{run_dir}} 模板"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "model",
+        "program",
+        "check",
+        "judge",
+        "gate",
+        "notify"
+      ],
+      "description": "7 种固定节点，闭集。加一种要在 docs/decisions/ 记一条（方向文档 §17 已冻结）"
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "title": {
+          "type": "string",
+          "description": "给人看的名字"
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "总时限（秒），超时算失败。不填用种类默认：agent 4 小时，judge/check/program 1 小时，其余 2 分钟；node_file 程序用程序自己声明的 timeout，节点上写了两者取短。没有无限"
+        },
+        "idle_timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "stdout/stderr 多久没有非空白输出算卡死。不填用种类默认：agent 与带 backend 的 CLI judge 15 分钟（不超过总时限）；check、program（含 node_file 程序，程序自己声明的优先）、API 型 judge 等于总时限，写了才收紧"
+        },
+        "infra_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1,
+          "description": "节点自身基础设施失败时原地重跑的次数，缺省 1；backend_error/provider_error/invalid_output/timeout/idle_timeout/killed 只消耗这份配额，不走 retry.from；interrupted 不计任何配额；quota_exhausted（额度用完/限流，同一执行者重跑无意义）不消耗它也不原地重跑（带 executors 的节点除外：换下一个执行者原地重跑，上限为候选数，按轮内节点累计，见 event 的 retry_scheduled.switch）。与 retry.max 独立，0 表示不原地重跑"
+        },
+        "retry": {
+          "type": "object",
+          "description": "业务判决失败时回到 from 重跑，最多 max 次：check status=fail、judge verdict=block、gate verdict=fail、program 等业务退出码，或 when 给出的输出条件命中。基础设施失败只消耗 infra_retries 并原地重跑，不走这里；quota_exhausted 既不原地重跑也不走这里，直接终结该节点（带 executors 的节点除外：换下一个执行者原地重跑，上限为候选数，按轮内节点累计）。两类配额独立；当前失败对应的配额耗尽后才走 --fail 边，没有失败边则本轮以 failure 结束",
+          "required": [
+            "from",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/id",
+              "description": "回到哪个节点重跑：本节点自己，或本节点的祖先"
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "when": {
+              "$ref": "#/$defs/condition",
+              "description": "额外的失败条件，如 {field: found, equals: false}"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "redo",
+                "continue"
+              ],
+              "description": "业务重试的方式，不写等同 redo。redo：重跑前把工作区撤回到被否尝试开始前，重跑开新会话、带全文与否决历史。continue：不撤回改动，在被否 agent 本轮最近一次已结束尝试的会话里只发最近一次否决意见；from 必须是 agent。基础设施原地重跑与换执行者照旧恢复，与 mode 无关"
+            }
+          }
+        },
+        "join": {
+          "type": "string",
+          "enum": [
+            "all",
+            "any"
+          ],
+          "default": "all",
+          "description": "多条入边时：all 等全部上游完成；any 第一个完成就跑"
+        },
+        "ends": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "description": "本节点成功完成即本轮以此结果结束。不填时：所有可达节点都成功或因条件被跳过则 success；任一节点重试耗尽且没有失败边则 failure；needs_human 和 pause 不算完成，暂停优先于结束"
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "agent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_agent"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "model"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_model"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "program"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_program"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "check"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_check"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "judge"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_judge"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "gate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_gate"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "notify"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/params_notify"
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "program"
+              },
+              "params": {
+                "required": [
+                  "argv"
+                ]
+              }
+            },
+            "required": [
+              "params"
+            ]
+          },
+          "then": {
+            "required": [
+              "timeout_seconds"
+            ]
+          }
+        }
+      ]
+    },
+    "params_agent": {
+      "type": "object",
+      "required": [
+        "task"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/templated",
+          "description": "交给 agent 的任务"
+        },
+        "backend": {
+          "type": "string",
+          "description": "entry point 名，CLI 型 agent。不填用默认"
+        },
+        "model": {
+          "type": "string"
+        },
+        "system": {
+          "$ref": "#/$defs/templated"
+        },
+        "session_from": {
+          "$ref": "#/$defs/id",
+          "description": "续接另一个 agent 节点的 session，而不是新开"
+        },
+        "write_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+            "description": "相对 workspace，不许绝对路径和 .."
+          },
+          "description": "本节点允许写的路径，必须是 boundary.write_paths 的子集。不填继承 boundary"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "description": "推理强度，交给 CLI backend；不填由后端默认。不支持的 backend 运行时报 backend_error，不静默忽略"
+        },
+        "executors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "executors.schema.json#/$defs/executor"
+          },
+          "description": "候选执行者，按顺序，调度器取第一个可用的（见 executors.schema.json 与 kernel/executors.py）。与 backend/model 二选一，同时出现是错；没有 executors 的老 loop 行为完全不变。通常由池在编译时展开并冻结进来"
+        },
+        "pool": {
+          "$ref": "executors.schema.json#/$defs/name",
+          "description": "executors 来自哪个池，只作记录（运行时不按池名去本机查）。必须与 executors 同时出现"
+        }
+      },
+      "not": {
+        "required": [
+          "executors"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "backend"
+            ]
+          },
+          {
+            "required": [
+              "model"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "pool": [
+          "executors"
+        ]
+      }
+    },
+    "params_model": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "output_schema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "$ref": "#/$defs/templated"
+        },
+        "output_schema": {
+          "allOf": [
+            {
+              "$ref": "https://json-schema.org/draft/2020-12/schema"
+            },
+            {
+              "type": "object"
+            }
+          ],
+          "description": "JSON Schema。模型输出不过它就算节点失败。output 就是这个 JSON 本身"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "backend": {
+          "type": "string",
+          "minLength": 1,
+          "description": "支持无工具模式的 CLI 后端名。与 provider 或 temperature 互斥"
+        },
+        "effort": {
+          "enum": ["low", "medium", "high", "max"],
+          "description": "推理强度：CLI backend 或声明了强度的 provider（如 openai，按原值发给接口的 reasoning.effort）；缺省不发送，取后端或接口默认值"
+        },
+        "web_search": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_calls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "description": "一次调用里最多几次搜索类工具调用（发给接口的 max_tool_calls）；不写不设上限"
+            }
+          },
+          "description": "联网搜索：只开服务商托管的网页搜索，不给本机工具；只配声明了联网搜索的 provider。搜索痕迹记在结果的 call.web_search"
+        },
+        "model": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "system": {
+          "$ref": "#/$defs/templated"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        }
+      },
+      "not": {
+        "required": ["backend"],
+        "anyOf": [
+          {"required": ["provider"]},
+          {"required": ["temperature"]},
+          {"required": ["web_search"]}
+        ]
+      }
+    },
+    "params_program": {
+      "type": "object",
+      "description": "二选一：node_file 指向 .node.yaml；argv 内联",
+      "oneOf": [
+        {
+          "required": [
+            "node_file"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "node_file": {
+              "type": "string",
+              "description": "相对 loop 文件的 .node.yaml 路径，按 node.schema.json 校验"
+            },
+            "args": {
+              "type": "object",
+              "description": "传给节点的参数，进 stdin JSON 的 params 字段"
+            },
+            "idempotent": {
+              "type": "boolean",
+              "default": true,
+              "description": "重跑是否安全。false 时宿主崩溃窗口里中断的尝试不自动重跑，暂停 blocked 等人确认"
+            }
+          }
+        },
+        {
+          "required": [
+            "argv"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "argv": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/templated"
+              }
+            },
+            "cwd": {
+              "$ref": "#/$defs/templated",
+              "description": "相对 workspace。不填就是 workspace"
+            },
+            "args": {
+              "type": "object"
+            },
+            "output_schema": {
+              "allOf": [
+                {
+                  "$ref": "https://json-schema.org/draft/2020-12/schema"
+                },
+                {
+                  "type": "object"
+                }
+              ],
+              "description": "stdout JSON 的 JSON Schema，不填只要求是 JSON 对象"
+            },
+            "env": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            },
+            "network": {
+              "type": "boolean",
+              "default": false,
+              "description": "声明需要联网。boundary.network 为 false 时 validate 拒绝"
+            },
+            "idempotent": {
+              "type": "boolean",
+              "default": true,
+              "description": "重跑是否安全。false 时宿主崩溃窗口里中断的尝试不自动重跑，暂停 blocked 等人确认"
+            }
+          }
+        }
+      ]
+    },
+    "params_check": {
+      "type": "object",
+      "required": [
+        "provider"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "entry point 名。内置：tests（跑测试命令，退出码转 status）、script（任何输出 CheckerResult 的程序）、aig（agent-impact-graph）"
+        },
+        "args": {
+          "type": "object",
+          "description": "provider 自己定义的参数，如 tests 的 command、script 的 argv 或 node_file"
+        },
+        "cwd": {
+          "$ref": "#/$defs/templated"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        }
+      }
+    },
+    "params_judge": {
+      "type": "object",
+      "required": [
+        "prompt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "$ref": "#/$defs/templated",
+          "description": "要判什么。上游输出自动附上；工作区 diff 在 API 型 provider 下附上，CLI 型 backend 下由它自己看"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "system": {
+          "$ref": "#/$defs/templated"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "backend": {
+          "type": "string",
+          "description": "CLI 型 backend（entry point 名），能读工作区、跑命令来验证。与 provider 互斥。跑完内核核对 tree_before == tree_after，改了工作区就是 boundary_violation"
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "description": "推理强度，交给 CLI backend；不填由后端默认。不支持的 backend 运行时报 backend_error，不静默忽略"
+        },
+        "executors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "executors.schema.json#/$defs/executor"
+          },
+          "description": "候选执行者，按顺序，调度器取第一个可用的（见 executors.schema.json 与 kernel/executors.py）。与 backend/model 二选一，同时出现是错；没有 executors 的老 loop 行为完全不变。通常由池在编译时展开并冻结进来。judge 用 executors 时即 CLI 型，与 provider/backend/model 都互斥"
+        },
+        "pool": {
+          "$ref": "executors.schema.json#/$defs/name",
+          "description": "executors 来自哪个池，只作记录（运行时不按池名去本机查）。必须与 executors 同时出现"
+        }
+      },
+      "not": {
+        "required": [
+          "provider",
+          "backend"
+        ]
+      },
+      "description": "provider（API 型）与 backend（CLI 型）二选一，都不填用配置里的默认 provider。verdict=needs_human 是固定转换：内核以 reason=blocked 暂停，人 approve 视为 pass，reject 视为 block。",
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "executors"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "provider"
+                ]
+              },
+              {
+                "required": [
+                  "backend"
+                ]
+              },
+              {
+                "required": [
+                  "model"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "dependentRequired": {
+        "pool": [
+          "executors"
+        ]
+      }
+    },
+    "params_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "all_pass",
+            "human"
+          ],
+          "default": "all_pass",
+          "description": "all_pass：所有上游 check/judge/gate 都 pass 才 pass；human：暂停等人"
+        },
+        "on_warn": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "needs_human"
+          ],
+          "default": "pass",
+          "description": "all_pass 模式下上游有 warn 时怎么算"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "plan_review",
+            "action_permission",
+            "merge_review"
+          ],
+          "default": "action_permission",
+          "description": "human 模式下的暂停原因，决定 TUI 提示和飞书按钮"
+        },
+        "prompt": {
+          "$ref": "#/$defs/templated",
+          "description": "human 模式下给人看的一句话"
+        }
+      }
+    },
+    "params_notify": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string",
+          "default": "stdout",
+          "description": "entry point 名，如 stdout；可用通道以 catalog 为准"
+        },
+        "message": {
+          "$ref": "#/$defs/templated"
+        },
+        "args": {
+          "type": "object",
+          "description": "通道自己的参数"
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "description": "由连接模式编译出来，模型不手写。四选一：字段等于、字段属于、其余情况、节点失败（重试耗尽后）",
+      "oneOf": [
+        {
+          "required": [
+            "field",
+            "equals"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "field": {
+              "$ref": "#/$defs/field_path"
+            },
+            "equals": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          }
+        },
+        {
+          "required": [
+            "field",
+            "in"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "field": {
+              "$ref": "#/$defs/field_path"
+            },
+            "in": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "else"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "else": {
+              "const": true,
+              "description": "同一 from 的其他条件边都不满足时走这条"
+            }
+          }
+        },
+        {
+          "required": [
+            "on_failure"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "on_failure": {
+              "const": true,
+              "description": "from 节点失败（重试耗尽后）走这条。branch --fail 对 program/agent/model 编译成它；对 check/judge/gate 编译成 status/verdict 条件"
+            }
+          }
+        }
+      ]
+    },
+    "field_path": {
+      "type": "string",
+      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)*$",
+      "description": "from 节点 output 里的字段路径。program/model 直接是 stdout JSON 的字段，如 found、score；check 用 status；judge/gate 用 verdict"
+    },
+    "rule": {
+      "description": "判定规则：内置原语字符串、用户程序、或 judge 节点。程序返回 {decision, reason, data}；judge 返回 {accept, exit, reason}",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^builtin:(improve --metric [a-z][a-z0-9_]*( --min-delta -?[0-9]+(\\.[0-9]+)?)?|no_regress|reached --metric [a-z][a-z0-9_]* --value -?[0-9]+(\\.[0-9]+)?|rounds [1-9][0-9]*|budget|stall [1-9][0-9]*)$",
+          "description": "builtin:improve --metric m [--min-delta d] | builtin:no_regress | builtin:reached --metric m --value v | builtin:rounds n | builtin:budget | builtin:stall n。参数由 schema 正则把关"
+        },
+        {
+          "type": "object",
+          "required": [
+            "program"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "program": {
+              "$ref": "#/$defs/user_program"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "judge"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "judge": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "iteration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "from"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/id"
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*\\.[a-zA-Z_][a-zA-Z0-9_.]*$",
+                "description": "node_id.field.path，从该节点 output 里读数值，如 backtest.sharpe、sanity.data.yield"
+              },
+              "goal": {
+                "type": "string",
+                "enum": [
+                  "max",
+                  "min"
+                ],
+                "default": "max"
+              }
+            }
+          }
+        },
+        "accept": {
+          "description": "本轮产出是否成为下一轮起点。单条规则或列表（全部成立才接纳）。不填：所有节点成功即接纳",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/rule"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/rule"
+              }
+            }
+          ]
+        },
+        "exit": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "description": "任一满足即停。max_rounds 总是隐含"
+        },
+        "pause": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "description": "任一满足即暂停等人，原因按规则定：stall → no_progress，budget → budget_exceeded，其余 → plan_review。人可 continue/stop/restart。exit 比 pause 先判"
+        },
+        "decide": {
+          "$ref": "#/$defs/user_program",
+          "description": "可选的统一决策程序，返回 {decision: continue|pause|stop|restart, reason, data}"
+        },
+        "select": {
+          "description": "下一轮从前沿里选谁。best 默认；all 全部；ask 暂停等人选；{top: k}；{ids: [...]}",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "best",
+                "all",
+                "ask"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "top"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "top": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "ids"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "review_every": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "每 n 轮暂停一次等人看，原因 plan_review"
+        },
+        "prune": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stall": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "某条支线连续 n 轮无进展就剪它，不停整个 loop"
+            }
+          }
+        },
+        "restart": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "restart 动作的起点策略。账本保留，轮次不归零",
+          "properties": {
+            "from": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "best",
+                    "seed"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "program"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "program": {
+                      "$ref": "#/$defs/user_program"
+                    }
+                  }
+                }
+              ]
+            },
+            "when": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/rule"
+              },
+              "description": "任一满足即 restart"
+            }
+          }
+        },
+        "reentry": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "pause 后重新进入的前置条件",
+          "properties": {
+            "precondition": {
+              "$ref": "#/$defs/id",
+              "description": "一个 check 节点，pass 才继续"
+            }
+          }
+        }
+      },
+      "description": "每轮结束后的判定顺序固定：先 accept（本轮收不收），再 exit（任一满足即 stop），再 pause（任一满足即暂停），再 restart.when（任一满足即 restart），再 decide（有则调用，其返回可为四动作之一），都没有则 continue。先命中者生效，后面不再判"
+    },
+    "boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "write_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+            "description": "相对 workspace，不许绝对路径和 .."
+          },
+          "description": "节点可以写的路径前缀（按路径分量匹配），相对 workspace。节点跑完内核 diff，越界报 boundary_violation。与 forbid_paths 冲突时最长前缀赢，同长则 forbid 赢，所以 write_paths 可以给 forbid_paths 下的某个文件开例外"
+        },
+        "forbid_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!\\.\\.(/|$))(?!.*/\\.\\.(/|$)).*$",
+            "description": "相对 workspace，不许绝对路径和 .."
+          },
+          "description": "硬禁区，写了直接回滚。与 write_paths 冲突时最长前缀赢"
+        },
+        "commands": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "program 的 argv[0] 必须在列表里。不填不限制"
+            },
+            "forbid": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "argv 拼起来含有这些就拒绝"
+            }
+          },
+          "description": "program 的 argv 由内核在跑前核对。agent 内部的命令内核看不到，由 backend 尽力落实（传给它的权限模式），内核只事后核对 diff"
+        },
+        "network": {
+          "type": "boolean",
+          "default": true,
+          "description": "节点子进程能否联网的声明，与 program/node 的 network 声明对照，validate 拒绝矛盾。model/judge 走 API 的传输不算。内核不是沙箱，不信任的 loop 在容器里跑"
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cost": {
+              "type": "number",
+              "minimum": 0,
+              "description": "金额，币种见 currency"
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "default": "USD"
+            },
+            "minutes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "human_required_before": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "这些节点跑之前必须有一个 human gate 在路径上，否则 validate 拒绝"
+        },
+        "on_violation": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "revert"
+          ],
+          "default": "ask",
+          "description": "ask 暂停等人；revert 只回滚越界文件继续。交模型裁决（judge）运行层未实现，实现时再进契约"
+        }
+      }
+    },
+    "user_program": {
+      "type": "object",
+      "description": "iteration 里的用户程序槽位：node_file 或内联 argv（必须带 timeout_seconds）。不允许 builtin。返回形状见 $defs/user_program_returns",
+      "oneOf": [
+        {
+          "required": [
+            "node_file"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "node_file": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "required": [
+            "argv",
+            "timeout_seconds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "argv": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/templated"
+              }
+            },
+            "cwd": {
+              "$ref": "#/$defs/templated"
+            },
+            "args": {
+              "type": "object"
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "env": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "user_program_returns": {
+      "description": "iteration 用户程序 stdout JSON 的返回形状，按槽位不同。accept 规则：{accept: bool, reason?}；exit/pause/restart.when 规则：{decision: stop|pause|restart, reason?}；decide：{decision: continue|pause|stop|restart, reason?, stop_reason?（stop 必带）, restart_from?（restart 必带）}；restart.from 程序：{restart_from: best|seed|<commit>}",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "accept"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "accept": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "data": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "decision"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "continue",
+                "pause",
+                "stop",
+                "restart"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "stop_reason": {
+              "type": "string",
+              "enum": [
+                "goal_reached",
+                "budget",
+                "rounds",
+                "no_progress",
+                "human",
+                "unrecoverable"
+              ]
+            },
+            "restart_from": {
+              "type": "string"
+            },
+            "data": {
+              "type": "object"
+            },
+            "pause_reason": {
+              "type": "string",
+              "enum": [
+                "plan_review",
+                "action_permission",
+                "blocked",
+                "merge_review",
+                "select_frontier",
+                "budget_exceeded",
+                "no_progress"
+              ],
+              "description": "decision=pause 时可给，不给用 plan_review。不许 boundary_violation：越界暂停只由引擎在有未裁决的越界事件时发出（2026-11-17 contracts-fix6 裁定 3）"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "decision": {
+                    "const": "stop"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "stop_reason"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "decision": {
+                    "const": "restart"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "restart_from"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "restart_from"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "restart_from": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

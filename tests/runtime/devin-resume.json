@@ -1,0 +1,63 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "marsh-mimosa",
+  "agent": {
+    "name": "devin",
+    "version": "3000.17.16",
+    "model_name": "SWE-2.1 Medium"
+  },
+  "steps": [
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-11T03:24:13.774789+00:00",
+      "source": "user",
+      "message": "first turn"
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-11T03:24:13.777118+00:00",
+      "source": "agent",
+      "message": "FIRST_DONE",
+      "model_name": "swe-2-1-medium",
+      "reasoning_content": "上一轮旧思考，续接时不应重复收入本次 reasoning.txt。",
+      "tool_calls": [],
+      "metrics": {
+        "prompt_tokens": 36247,
+        "completion_tokens": 108,
+        "cached_tokens": 18016
+      },
+      "extra": {
+        "generation_model": "swe-2-1-medium"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-11T03:24:18.712999+00:00",
+      "source": "user",
+      "message": "resumed turn"
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-11T03:24:18.713638+00:00",
+      "source": "agent",
+      "message": "BANANA77",
+      "model_name": "swe-2-1-medium",
+      "reasoning_content": "本轮续接思考。",
+      "tool_calls": [],
+      "metrics": {
+        "prompt_tokens": 18258,
+        "completion_tokens": 20,
+        "cached_tokens": 18000
+      },
+      "extra": {
+        "generation_model": "swe-2-1-medium"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 54505,
+    "total_completion_tokens": 128,
+    "total_cached_tokens": 36016,
+    "total_steps": 14
+  }
+}
